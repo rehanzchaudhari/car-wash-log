@@ -190,6 +190,8 @@
     background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; font-size: 18px;
   }
   .detail-photo { width: 100%; border-radius: 16px; display: block; margin-bottom: 14px; }
+  .hero-photo { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--radius); display: block; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .field-label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 4px 6px; text-transform: uppercase; letter-spacing: .04em; }
 
   /* ---------- Toast ---------- */
   .toast {
@@ -323,6 +325,33 @@ function resizeImage(file, max = 1400) {
   });
 }
 
+// Photo picker used in the forms. Expects #photo-slot and #photo-input inside the sheet.
+// Returns a function that gives the currently chosen photo (or null).
+function photoPicker(sheet, initial, label = 'Add Photo') {
+  let photo = initial || null;
+  const slot = sheet.querySelector('#photo-slot');
+  const input = sheet.querySelector('#photo-input');
+  const draw = () => {
+    slot.innerHTML = photo
+      ? `<div class="photo-pick"><img src="${photoURL(photo)}" alt=""><button type="button" class="photo-remove" aria-label="Remove photo">✕</button></div>`
+      : `<button type="button" class="photo-pick" style="width:100%">${ICON.camera} ${esc(label)}</button>`;
+    const pick = slot.querySelector('button.photo-pick');
+    if (pick) pick.onclick = () => input.click();
+    const rm = slot.querySelector('.photo-remove');
+    if (rm) rm.onclick = () => { photo = null; draw(); };
+  };
+  draw();
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    slot.innerHTML = `<div class="photo-pick">Processing…</div>`;
+    try { photo = await resizeImage(file); } catch (err) { toast(err.message); }
+    input.value = '';
+    draw();
+  };
+  return () => photo;
+}
+
 // ---------- Bottom sheet (used for every form and menu) ----------
 function openSheet(html, onMount) {
   closeSheet(true);
@@ -386,7 +415,7 @@ async function renderGarage() {
     const stale = last && (parseDate(todayISO()) - parseDate(last.date)) / 86400000 > 21;
     return `
       <button class="card" data-car="${v.id}">
-        <div class="car-badge" style="background:${v.color}">${latestPhoto ? `<img src="${photoURL(latestPhoto)}" alt="">` : ICON.car}</div>
+        <div class="car-badge" style="background:${v.color}">${v.photo || latestPhoto ? `<img src="${photoURL(v.photo || latestPhoto)}" alt="">` : ICON.car}</div>
         <div class="card-body">
           <div class="card-title">${esc(v.name)}</div>
           <div class="card-sub">${mine.length} wash${mine.length === 1 ? '' : 'es'}</div>
@@ -437,6 +466,7 @@ async function renderVehicle(id) {
   }).join('');
 
   $('#view').innerHTML = `
+    ${v.photo ? `<img class="hero-photo" src="${photoURL(v.photo)}" alt="Photo of ${esc(v.name)}">` : ''}
     <div class="stats">
       <div class="stat"><b>${entries.length}</b><span>Total</span></div>
       <div class="stat"><b>${thisYear}</b><span>${year}</span></div>
@@ -465,6 +495,10 @@ function vehicleForm(existing) {
       <label class="field"><span>Name</span>
         <input type="text" name="name" placeholder="e.g. 2021 Toyota Camry" value="${esc(existing?.name)}" maxlength="60" autocomplete="off" required>
       </label>
+      <div class="field" style="margin-bottom:14px"><span class="field-label">Photo of your car</span>
+        <div id="photo-slot"></div>
+        <input type="file" accept="image/*" id="photo-input" hidden>
+      </div>
       <div class="field" style="margin-bottom:14px"><span style="display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 4px 8px;text-transform:uppercase;letter-spacing:.04em">Color</span>
         <div class="swatches">${COLORS.map(c => `<button type="button" class="swatch ${c === color ? 'sel' : ''}" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
       </div>
@@ -474,6 +508,7 @@ function vehicleForm(existing) {
       </div>
     </form>`, sheet => {
     const form = sheet.querySelector('#vf');
+    const getPhoto = photoPicker(sheet, existing?.photo, 'Take or Choose a Photo');
     sheet.querySelectorAll('.swatch').forEach(s => s.onclick = () => {
       color = s.dataset.c;
       sheet.querySelectorAll('.swatch').forEach(x => x.classList.toggle('sel', x === s));
@@ -483,13 +518,14 @@ function vehicleForm(existing) {
       e.preventDefault();
       const name = form.name.value.trim();
       if (!name) return;
-      const v = existing ? { ...existing, name, color } : { id: uid(), name, color, createdAt: Date.now() };
+      const photo = getPhoto();
+      const v = existing ? { ...existing, name, color, photo } : { id: uid(), name, color, photo, createdAt: Date.now() };
       await DB.saveVehicle(v);
       closeSheet();
       toast(existing ? 'Vehicle updated' : 'Added to garage');
       route();
     };
-    if (!existing) setTimeout(() => form.name.focus(), 350);
+
   });
 }
 
@@ -497,7 +533,7 @@ function vehicleMenu(v) {
   openSheet(`
     <div class="sheet-head"><h3>${esc(v.name)}</h3></div>
     <div class="sheet-actions" style="margin-top:0">
-      <button class="btn secondary" data-edit>Rename / Change Color</button>
+      <button class="btn secondary" data-edit>Edit Name, Photo &amp; Color</button>
       <button class="btn danger" data-del>Delete Vehicle</button>
       <button class="btn secondary" data-cancel>Cancel</button>
     </div>`, sheet => {
@@ -514,7 +550,6 @@ function vehicleMenu(v) {
 }
 
 function entryForm(v, existing) {
-  let photo = existing?.photo || null;
   openSheet(`
     <div class="sheet-head"><h3>${existing ? 'Edit Wash' : 'Log a Wash'}</h3></div>
     <form id="ef">
@@ -524,7 +559,7 @@ function entryForm(v, existing) {
       <label class="field"><span>Note</span>
         <textarea name="note" placeholder="Where, what package, how it turned out…" maxlength="500">${esc(existing?.note)}</textarea>
       </label>
-      <div class="field"><span style="display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 4px 6px;text-transform:uppercase;letter-spacing:.04em">Photo</span>
+      <div class="field"><span class="field-label">Photo</span>
         <div id="photo-slot"></div>
         <input type="file" accept="image/*" id="photo-input" hidden>
       </div>
@@ -534,26 +569,7 @@ function entryForm(v, existing) {
       </div>
     </form>`, sheet => {
     const form = sheet.querySelector('#ef');
-    const input = sheet.querySelector('#photo-input');
-    const slot = sheet.querySelector('#photo-slot');
-    const drawPhoto = () => {
-      slot.innerHTML = photo
-        ? `<div class="photo-pick"><img src="${photoURL(photo)}" alt=""><button type="button" class="photo-remove" aria-label="Remove photo">✕</button></div>`
-        : `<button type="button" class="photo-pick" style="width:100%">${ICON.camera} Add Photo</button>`;
-      const pick = slot.querySelector('button.photo-pick');
-      if (pick) pick.onclick = () => input.click();
-      const rm = slot.querySelector('.photo-remove');
-      if (rm) rm.onclick = () => { photo = null; drawPhoto(); };
-    };
-    drawPhoto();
-    input.onchange = async () => {
-      const file = input.files[0];
-      if (!file) return;
-      slot.innerHTML = `<div class="photo-pick">Processing…</div>`;
-      try { photo = await resizeImage(file); } catch (err) { toast(err.message); }
-      input.value = '';
-      drawPhoto();
-    };
+    const getPhoto = photoPicker(sheet, existing?.photo);
     sheet.querySelector('[data-cancel]').onclick = () => closeSheet();
     form.onsubmit = async e => {
       e.preventDefault();
@@ -561,7 +577,7 @@ function entryForm(v, existing) {
         ...(existing || { id: uid(), vehicleId: v.id, createdAt: Date.now() }),
         date: form.date.value || todayISO(),
         note: form.note.value.trim(),
-        photo,
+        photo: getPhoto(),
       };
       await DB.saveEntry(entry);
       closeSheet();
