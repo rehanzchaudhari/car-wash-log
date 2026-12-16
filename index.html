@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Car Wash Log</title>
+
+<!-- These tags make it behave like a real app when added to the iPhone Home Screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wash Log">
+<meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+
+<style>
+  :root {
+    --bg: #f2f4f8;
+    --card: #ffffff;
+    --text: #0d1321;
+    --muted: #6b7385;
+    --line: rgba(13, 19, 33, 0.08);
+    --accent: #1e7bf2;
+    --accent-2: #19c2d6;
+    --danger: #e5484d;
+    --shadow: 0 1px 2px rgba(13,19,33,.05), 0 6px 20px rgba(13,19,33,.06);
+    --radius: 18px;
+    --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0d12;
+      --card: #171a22;
+      --text: #f1f3f8;
+      --muted: #8b93a7;
+      --line: rgba(255,255,255,0.08);
+      --accent: #4c9bff;
+      --shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 17px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    min-height: 100vh;
+    padding-bottom: calc(110px + var(--safe-bottom));
+    overscroll-behavior-y: none;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  button:active { opacity: .6; }
+
+  /* ---------- Header ---------- */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    padding: calc(var(--safe-top) + 10px) 20px 12px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
+  .nav-btn { color: var(--accent); font-size: 17px; display: flex; align-items: center; gap: 2px; padding: 4px 0; }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--card); color: var(--accent); box-shadow: var(--shadow);
+  }
+  .icon-btn svg { width: 20px; height: 20px; }
+  h1 { font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; margin: 6px 0 0; font-weight: 800; word-break: break-word; }
+  .subtitle { color: var(--muted); font-size: 15px; margin-top: 4px; }
+
+  main { padding: 6px 16px 0; max-width: 640px; margin: 0 auto; }
+
+  /* ---------- Cards ---------- */
+  .list { display: grid; gap: 12px; }
+  .card {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 14px; padding: 14px; width: 100%; text-align: left;
+    animation: pop .25s ease both;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .car-badge {
+    width: 54px; height: 54px; border-radius: 15px; flex: none;
+    display: grid; place-items: center; color: #fff; overflow: hidden;
+  }
+  .car-badge svg { width: 32px; height: 32px; }
+  .car-badge img { width: 100%; height: 100%; object-fit: cover; }
+  .card-body { flex: 1; min-width: 0; }
+  .card-title { font-weight: 650; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .chev { color: var(--muted); opacity: .5; width: 18px; height: 18px; flex: none; }
+  .pill {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); margin-top: 6px;
+  }
+  .pill.stale { background: color-mix(in srgb, #f5a524 18%, transparent); color: #c27c00; }
+
+  /* ---------- Stats ---------- */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .stat { background: var(--card); border-radius: 16px; padding: 12px; box-shadow: var(--shadow); }
+  .stat b { display: block; font-size: 22px; letter-spacing: -0.01em; }
+  .stat span { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .section-label { color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin: 4px 6px 10px; }
+
+  /* ---------- Wash entries ---------- */
+  .entry { align-items: flex-start; }
+  .entry .date-chip {
+    width: 54px; flex: none; text-align: center; border-radius: 14px; padding: 6px 0;
+    background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);
+  }
+  .date-chip .m { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+  .date-chip .d { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .entry-note { font-size: 16px; white-space: pre-wrap; word-break: break-word; }
+  .entry-note.empty { color: var(--muted); font-style: italic; }
+  .entry-thumb { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; }
+
+  /* ---------- Empty state ---------- */
+  .empty-state { text-align: center; padding: 60px 24px 20px; color: var(--muted); }
+  .empty-state .art {
+    width: 96px; height: 96px; margin: 0 auto 18px; border-radius: 28px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .empty-state .art svg { width: 52px; height: 52px; }
+  .empty-state h2 { color: var(--text); margin: 0 0 6px; font-size: 22px; }
+  .empty-state p { margin: 0 0 22px; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 50px; padding: 0 22px; border-radius: 14px; font-weight: 600;
+    background: var(--accent); color: #fff; width: 100%;
+  }
+  .btn.secondary { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+  .btn.danger { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .btn svg { width: 20px; height: 20px; }
+  .btn:disabled { opacity: .4; }
+  .fab {
+    position: fixed; right: 20px; bottom: calc(24px + var(--safe-bottom)); z-index: 20;
+    height: 56px; padding: 0 22px 0 18px; border-radius: 28px; width: auto;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  /* ---------- Bottom sheet ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.35);
+    opacity: 0; transition: opacity .25s; display: flex; align-items: flex-end; justify-content: center;
+  }
+  .overlay.open { opacity: 1; }
+  .sheet {
+    background: var(--bg); width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto;
+    border-radius: 22px 22px 0 0; padding: 8px 20px calc(20px + var(--safe-bottom));
+    transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.9,.3,1);
+  }
+  .overlay.open .sheet { transform: none; }
+  .grabber { width: 38px; height: 5px; border-radius: 3px; background: var(--muted); opacity: .35; margin: 0 auto 10px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .sheet-head h3 { margin: 0; font-size: 20px; }
+  .sheet-actions { display: grid; gap: 10px; margin-top: 18px; }
+
+  label.field { display: block; margin-bottom: 14px; }
+  label.field > span { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 4px 6px; text-transform: uppercase; letter-spacing: .04em; }
+  input[type=text], input[type=date], textarea {
+    width: 100%; font: inherit; font-size: 17px; /* 16px+ stops iOS from zooming in */
+    color: var(--text); background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px 14px; outline: none; -webkit-appearance: none; appearance: none;
+  }
+  input[type=date] { min-height: 50px; display: block; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 96px; resize: vertical; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; outline: 2px solid transparent; }
+  .swatch.sel { border-color: var(--bg); outline-color: var(--text); }
+  .photo-pick {
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 110px;
+    border: 2px dashed var(--line); border-radius: 14px; color: var(--accent); font-weight: 600;
+    background: var(--card); position: relative; overflow: hidden;
+  }
+  .photo-pick img { width: 100%; max-height: 260px; object-fit: cover; display: block; }
+  .photo-pick svg { width: 24px; height: 24px; }
+  .photo-remove {
+    position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; font-size: 18px;
+  }
+  .detail-photo { width: 100%; border-radius: 16px; display: block; margin-bottom: 14px; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(100px + var(--safe-bottom)); z-index: 100;
+    transform: translate(-50%, 20px); opacity: 0; transition: all .25s;
+    background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-size: 15px; font-weight: 600;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .install-tip {
+    background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-top: 18px;
+    font-size: 14px; color: var(--muted); box-shadow: var(--shadow);
+  }
+  .install-tip b { color: var(--text); }
+</style>
+</head>
+<body>
+  <header id="header"></header>
+  <main id="view"></main>
+  <div id="toast" class="toast"></div>
+
+<script>
+/* =====================================================================
+   Car Wash Log
+   - Everything is saved on the phone itself using IndexedDB (a small
+     database built into every browser). Nothing is uploaded anywhere.
+   - Screens are driven by the URL hash: "#/" is the garage,
+     "#/car/<id>" is one car's wash history.
+   ===================================================================== */
+
+// ---------- Icons (inline SVG so the app works offline) ----------
+const ICON = {
+  car: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.6 5.6A2.5 2.5 0 0 1 7.9 4h8.2a2.5 2.5 0 0 1 2.3 1.6L20 9.5a2.5 2.5 0 0 1 2 2.45V17a1 1 0 0 1-1 1h-1v1a1.5 1.5 0 0 1-3 0v-1H7v1a1.5 1.5 0 0 1-3 0v-1H3a1 1 0 0 1-1-1v-5.05A2.5 2.5 0 0 1 4 9.5l1.6-3.9ZM6.2 9.4h11.6L16.6 6.4a.6.6 0 0 0-.5-.4H7.9a.6.6 0 0 0-.5.4L6.2 9.4ZM6.5 15a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  drop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.3 0 .6.15.8.4C14.6 5.2 19 10.9 19 14.5a7 7 0 0 1-14 0c0-3.6 4.4-9.3 6.2-11.6.2-.25.5-.4.8-.4Z"/></svg>',
+};
+const COLORS = ['#1e7bf2', '#19b8c9', '#22a565', '#f5a524', '#e5484d', '#8e4ec6', '#d6409f', '#3a3f4b'];
+
+// ---------- Database ----------
+let dbPromise;
+function db() {
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open('car-wash-log', 1);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        d.createObjectStore('vehicles', { keyPath: 'id' });
+        d.createObjectStore('entries', { keyPath: 'id' }).createIndex('vehicleId', 'vehicleId');
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  return dbPromise;
+}
+async function store(name, mode, fn) {
+  const d = await db();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(name, mode);
+    const result = fn(tx.objectStore(name));
+    tx.oncomplete = () => resolve(result && 'result' in result ? result.result : undefined);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+const DB = {
+  vehicles: () => store('vehicles', 'readonly', s => s.getAll()),
+  vehicle: id => store('vehicles', 'readonly', s => s.get(id)),
+  saveVehicle: v => store('vehicles', 'readwrite', s => s.put(v)),
+  entries: vehicleId => store('entries', 'readonly', s => s.index('vehicleId').getAll(vehicleId)),
+  allEntries: () => store('entries', 'readonly', s => s.getAll()),
+  saveEntry: e => store('entries', 'readwrite', s => s.put(e)),
+  deleteEntry: id => store('entries', 'readwrite', s => s.delete(id)),
+  async deleteVehicle(id) {
+    const entries = await DB.entries(id);
+    await store('entries', 'readwrite', s => entries.forEach(e => s.delete(e.id)));
+    await store('vehicles', 'readwrite', s => s.delete(id));
+  },
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// ---------- Small helpers ----------
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const parseDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+function daysAgo(iso) {
+  const n = Math.round((parseDate(todayISO()) - parseDate(iso)) / 86400000);
+  if (n <= 0) return n === 0 ? 'Today' : 'Upcoming';
+  if (n === 1) return 'Yesterday';
+  if (n < 30) return `${n} days ago`;
+  const months = Math.round(n / 30);
+  return months < 12 ? `${months} mo ago` : `${(n / 365).toFixed(1)} yr ago`;
+}
+const fmtLong = iso => parseDate(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const sortByDate = list => list.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+// Object URLs let us show photos stored as Blobs; we clean them up on each screen change.
+let urls = [];
+const photoURL = blob => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
+const freeURLs = () => { urls.forEach(URL.revokeObjectURL); urls = []; };
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// Shrink photos before saving so the database stays small (phone photos are huge).
+function resizeImage(file, max = 1400) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const src = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(src);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('Could not process photo')), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(src); reject(new Error('Could not read that photo')); };
+    img.src = src;
+  });
+}
+
+// ---------- Bottom sheet (used for every form and menu) ----------
+function openSheet(html, onMount) {
+  closeSheet(true);
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grabber"></div>${html}</div>`;
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeSheet(); });
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('open')));
+  onMount?.(overlay.querySelector('.sheet'));
+}
+function closeSheet(instant) {
+  document.querySelectorAll('.overlay').forEach(o => {
+    if (instant) return o.remove();
+    o.classList.remove('open');
+    setTimeout(() => o.remove(), 300);
+  });
+}
+function confirmSheet({ title, message, confirmLabel }) {
+  return new Promise(resolve => {
+    openSheet(`
+      <div class="sheet-head"><h3>${esc(title)}</h3></div>
+      <p style="color:var(--muted);margin:0">${esc(message)}</p>
+      <div class="sheet-actions">
+        <button class="btn danger" data-yes>${esc(confirmLabel)}</button>
+        <button class="btn secondary" data-no>Cancel</button>
+      </div>`, sheet => {
+      sheet.querySelector('[data-yes]').onclick = () => { closeSheet(); resolve(true); };
+      sheet.querySelector('[data-no]').onclick = () => { closeSheet(); resolve(false); };
+    });
+  });
+}
+
+// ---------- Screen: Garage ----------
+async function renderGarage() {
+  const [vehicles, entries] = await Promise.all([DB.vehicles(), DB.allEntries()]);
+  vehicles.sort((a, b) => a.createdAt - b.createdAt);
+
+  $('#header').innerHTML = `
+    <div class="nav"><span></span></div>
+    <h1>My Garage</h1>
+    <div class="subtitle">${vehicles.length ? `${vehicles.length} vehicle${vehicles.length > 1 ? 's' : ''} · ${entries.length} wash${entries.length === 1 ? '' : 'es'} logged` : 'Keep every car sparkling'}</div>`;
+
+  if (!vehicles.length) {
+    $('#view').innerHTML = `
+      <div class="empty-state">
+        <div class="art">${ICON.car}</div>
+        <h2>No cars yet</h2>
+        <p>Add a vehicle to start logging washes.</p>
+        <button class="btn" id="add-first" style="max-width:280px">${ICON.plus} Add a Vehicle</button>
+      </div>
+      ${installTip()}`;
+    $('#add-first').onclick = () => vehicleForm();
+    return;
+  }
+
+  const cards = vehicles.map(v => {
+    const mine = sortByDate(entries.filter(e => e.vehicleId === v.id));
+    const last = mine[0];
+    const latestPhoto = mine.find(e => e.photo)?.photo;
+    const stale = last && (parseDate(todayISO()) - parseDate(last.date)) / 86400000 > 21;
+    return `
+      <button class="card" data-car="${v.id}">
+        <div class="car-badge" style="background:${v.color}">${latestPhoto ? `<img src="${photoURL(latestPhoto)}" alt="">` : ICON.car}</div>
+        <div class="card-body">
+          <div class="card-title">${esc(v.name)}</div>
+          <div class="card-sub">${mine.length} wash${mine.length === 1 ? '' : 'es'}</div>
+          <span class="pill ${stale || !last ? 'stale' : ''}">${last ? `Washed ${daysAgo(last.date).toLowerCase()}` : 'Never washed'}</span>
+        </div>
+        ${ICON.chev}
+      </button>`;
+  }).join('');
+
+  $('#view').innerHTML = `<div class="list">${cards}</div>${installTip()}
+    <button class="btn fab" id="add-car">${ICON.plus} Vehicle</button>`;
+  document.querySelectorAll('[data-car]').forEach(el => el.onclick = () => location.hash = `#/car/${el.dataset.car}`);
+  $('#add-car').onclick = () => vehicleForm();
+}
+
+function installTip() {
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (standalone) return '';
+  return `<div class="install-tip"><b>Tip:</b> In Safari, tap the Share button, then <b>Add to Home Screen</b> to use this like a real app.</div>`;
+}
+
+// ---------- Screen: One vehicle ----------
+async function renderVehicle(id) {
+  const v = await DB.vehicle(id);
+  if (!v) { location.hash = '#/'; return; }
+  const entries = sortByDate(await DB.entries(id));
+  const year = String(new Date().getFullYear());
+  const thisYear = entries.filter(e => e.date.startsWith(year)).length;
+
+  $('#header').innerHTML = `
+    <div class="nav">
+      <button class="nav-btn" id="back">${ICON.back}Garage</button>
+      <button class="icon-btn" id="car-menu" aria-label="Vehicle options">${ICON.more}</button>
+    </div>
+    <h1>${esc(v.name)}</h1>`;
+
+  const list = entries.map(e => {
+    const d = parseDate(e.date);
+    return `
+      <button class="card entry" data-entry="${e.id}">
+        <div class="date-chip"><div class="m">${d.toLocaleDateString(undefined, { month: 'short' })}</div><div class="d">${d.getDate()}</div></div>
+        <div class="card-body">
+          <div class="card-sub" style="margin:0 0 3px">${daysAgo(e.date)} · ${d.getFullYear()}</div>
+          <div class="entry-note ${e.note ? '' : 'empty'}">${e.note ? esc(e.note) : 'No note'}</div>
+        </div>
+        ${e.photo ? `<img class="entry-thumb" src="${photoURL(e.photo)}" alt="">` : ''}
+      </button>`;
+  }).join('');
+
+  $('#view').innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${entries.length}</b><span>Total</span></div>
+      <div class="stat"><b>${thisYear}</b><span>${year}</span></div>
+      <div class="stat"><b style="font-size:17px;line-height:1.55">${entries[0] ? daysAgo(entries[0].date) : '—'}</b><span>Last wash</span></div>
+    </div>
+    ${entries.length ? `<div class="section-label">Wash history</div><div class="list">${list}</div>`
+      : `<div class="empty-state" style="padding-top:30px">
+           <div class="art" style="background:${v.color}">${ICON.drop}</div>
+           <h2>No washes yet</h2><p>Tap <b>Log Wash</b> after your next car wash.</p>
+         </div>`}
+    <button class="btn fab" id="add-entry">${ICON.drop} Log Wash</button>`;
+
+  $('#back').onclick = () => location.hash = '#/';
+  $('#car-menu').onclick = () => vehicleMenu(v);
+  $('#add-entry').onclick = () => entryForm(v);
+  document.querySelectorAll('[data-entry]').forEach(el =>
+    el.onclick = () => entryDetail(v, entries.find(e => e.id === el.dataset.entry)));
+}
+
+// ---------- Forms ----------
+function vehicleForm(existing) {
+  let color = existing?.color || COLORS[0];
+  openSheet(`
+    <div class="sheet-head"><h3>${existing ? 'Edit Vehicle' : 'New Vehicle'}</h3></div>
+    <form id="vf">
+      <label class="field"><span>Name</span>
+        <input type="text" name="name" placeholder="e.g. 2021 Toyota Camry" value="${esc(existing?.name)}" maxlength="60" autocomplete="off" required>
+      </label>
+      <div class="field" style="margin-bottom:14px"><span style="display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 4px 8px;text-transform:uppercase;letter-spacing:.04em">Color</span>
+        <div class="swatches">${COLORS.map(c => `<button type="button" class="swatch ${c === color ? 'sel' : ''}" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn" type="submit">${existing ? 'Save Changes' : 'Add to Garage'}</button>
+        <button class="btn secondary" type="button" data-cancel>Cancel</button>
+      </div>
+    </form>`, sheet => {
+    const form = sheet.querySelector('#vf');
+    sheet.querySelectorAll('.swatch').forEach(s => s.onclick = () => {
+      color = s.dataset.c;
+      sheet.querySelectorAll('.swatch').forEach(x => x.classList.toggle('sel', x === s));
+    });
+    sheet.querySelector('[data-cancel]').onclick = () => closeSheet();
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const name = form.name.value.trim();
+      if (!name) return;
+      const v = existing ? { ...existing, name, color } : { id: uid(), name, color, createdAt: Date.now() };
+      await DB.saveVehicle(v);
+      closeSheet();
+      toast(existing ? 'Vehicle updated' : 'Added to garage');
+      route();
+    };
+    if (!existing) setTimeout(() => form.name.focus(), 350);
+  });
+}
+
+function vehicleMenu(v) {
+  openSheet(`
+    <div class="sheet-head"><h3>${esc(v.name)}</h3></div>
+    <div class="sheet-actions" style="margin-top:0">
+      <button class="btn secondary" data-edit>Rename / Change Color</button>
+      <button class="btn danger" data-del>Delete Vehicle</button>
+      <button class="btn secondary" data-cancel>Cancel</button>
+    </div>`, sheet => {
+    sheet.querySelector('[data-edit]').onclick = () => vehicleForm(v);
+    sheet.querySelector('[data-cancel]').onclick = () => closeSheet();
+    sheet.querySelector('[data-del]').onclick = async () => {
+      const ok = await confirmSheet({ title: 'Delete this vehicle?', message: `${v.name} and all of its wash entries and photos will be removed. This can't be undone.`, confirmLabel: 'Delete Vehicle' });
+      if (!ok) return;
+      await DB.deleteVehicle(v.id);
+      toast('Vehicle deleted');
+      location.hash = '#/';
+    };
+  });
+}
+
+function entryForm(v, existing) {
+  let photo = existing?.photo || null;
+  openSheet(`
+    <div class="sheet-head"><h3>${existing ? 'Edit Wash' : 'Log a Wash'}</h3></div>
+    <form id="ef">
+      <label class="field"><span>Date</span>
+        <input type="date" name="date" value="${existing?.date || todayISO()}" required>
+      </label>
+      <label class="field"><span>Note</span>
+        <textarea name="note" placeholder="Where, what package, how it turned out…" maxlength="500">${esc(existing?.note)}</textarea>
+      </label>
+      <div class="field"><span style="display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 4px 6px;text-transform:uppercase;letter-spacing:.04em">Photo</span>
+        <div id="photo-slot"></div>
+        <input type="file" accept="image/*" id="photo-input" hidden>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn" type="submit">${existing ? 'Save Changes' : 'Save Wash'}</button>
+        <button class="btn secondary" type="button" data-cancel>Cancel</button>
+      </div>
+    </form>`, sheet => {
+    const form = sheet.querySelector('#ef');
+    const input = sheet.querySelector('#photo-input');
+    const slot = sheet.querySelector('#photo-slot');
+    const drawPhoto = () => {
+      slot.innerHTML = photo
+        ? `<div class="photo-pick"><img src="${photoURL(photo)}" alt=""><button type="button" class="photo-remove" aria-label="Remove photo">✕</button></div>`
+        : `<button type="button" class="photo-pick" style="width:100%">${ICON.camera} Add Photo</button>`;
+      const pick = slot.querySelector('button.photo-pick');
+      if (pick) pick.onclick = () => input.click();
+      const rm = slot.querySelector('.photo-remove');
+      if (rm) rm.onclick = () => { photo = null; drawPhoto(); };
+    };
+    drawPhoto();
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      slot.innerHTML = `<div class="photo-pick">Processing…</div>`;
+      try { photo = await resizeImage(file); } catch (err) { toast(err.message); }
+      input.value = '';
+      drawPhoto();
+    };
+    sheet.querySelector('[data-cancel]').onclick = () => closeSheet();
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const entry = {
+        ...(existing || { id: uid(), vehicleId: v.id, createdAt: Date.now() }),
+        date: form.date.value || todayISO(),
+        note: form.note.value.trim(),
+        photo,
+      };
+      await DB.saveEntry(entry);
+      closeSheet();
+      toast(existing ? 'Wash updated' : 'Wash logged ✨');
+      route();
+    };
+  });
+}
+
+function entryDetail(v, e) {
+  openSheet(`
+    <div class="sheet-head"><h3>${fmtLong(e.date)}</h3></div>
+    ${e.photo ? `<img class="detail-photo" src="${photoURL(e.photo)}" alt="Wash photo">` : ''}
+    <div class="entry-note ${e.note ? '' : 'empty'}" style="font-size:17px">${e.note ? esc(e.note) : 'No note'}</div>
+    <div class="sheet-actions">
+      <button class="btn secondary" data-edit>Edit</button>
+      <button class="btn danger" data-del>Delete Entry</button>
+    </div>`, sheet => {
+    sheet.querySelector('[data-edit]').onclick = () => entryForm(v, e);
+    sheet.querySelector('[data-del]').onclick = async () => {
+      const ok = await confirmSheet({ title: 'Delete this wash?', message: `The entry from ${fmtLong(e.date)} will be removed.`, confirmLabel: 'Delete Entry' });
+      if (!ok) return;
+      await DB.deleteEntry(e.id);
+      toast('Entry deleted');
+      route();
+    };
+  });
+}
+
+// ---------- Router ----------
+async function route() {
+  freeURLs();
+  const m = location.hash.match(/^#\/car\/(.+)$/);
+  try {
+    if (m) await renderVehicle(m[1]);
+    else await renderGarage();
+  } catch (err) {
+    console.error(err);
+    $('#view').innerHTML = `<div class="empty-state"><h2>Something went wrong</h2><p>${esc(err.message)}</p></div>`;
+  }
+}
+window.addEventListener('hashchange', () => { closeSheet(true); route(); window.scrollTo(0, 0); });
+route();
+
+// Ask the browser not to clear our data when the phone is low on space.
+navigator.storage?.persist?.();
+
+// Offline support: a "service worker" keeps a copy of the app on the phone.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
