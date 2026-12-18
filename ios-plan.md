@@ -124,7 +124,7 @@ and feel (NavigationStack, sheets, swipe to delete, a large-title garage list).
    - Type: "Self-Serve" → Self-serve. Other wash names (like "Incredible Wash with
      Graphene") → Automatic. "Hand wash"/"detail" → Hand wash.
    - The vehicle text goes to the garage car whose name matches, comparing letters and
-     digits only and ignoring the year ("2023 AUDI RS Q8" matches "2023 Audi RSQ8").
+     digits only and ignoring the year ("2022 HONDA CR V" matches "2022 Honda CRV").
    - **Same car, same day = one wash.** The owner's self-serve visits often include a
      short bonus session (like 5 min) that day. Fold it into the main wash, with the
      note "Main St Center · Self-Serve (15 min) + 5 min bonus".
