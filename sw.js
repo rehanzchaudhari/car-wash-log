@@ -1,7 +1,7 @@
 // Service worker: keeps a copy of the app so it opens even with no signal.
 // Strategy: try the network first (so you always get the newest version),
 // and fall back to the saved copy when offline.
-const CACHE = 'car-wash-log-v5';
+const CACHE = 'car-wash-log-v6';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

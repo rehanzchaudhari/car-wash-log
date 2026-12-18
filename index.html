@@ -633,7 +633,9 @@ function getOcrWorker() {
   if (!ocrWorkerPromise) {
     ocrWorkerPromise = (async () => {
       if (!window.Tesseract) await loadScript(TESSERACT_URL);
-      return Tesseract.createWorker('eng', 1, { logger: m => ocrProgress(m) });
+      const w = await Tesseract.createWorker('eng', 1, { logger: m => ocrProgress(m) });
+      await w.setParameters({ tessedit_pageseg_mode: '6' });
+      return w;
     })().catch(err => { ocrWorkerPromise = null; throw err; });
   }
   return ocrWorkerPromise;
@@ -701,45 +703,89 @@ function findDate(line) {
 function detectType(text) {
   if (/self[\s-]*serv|self[\s-]*wash|\bbays?\b|\bwand\b|coin/i.test(text)) return 'self';
   if (/hand[\s-]*wash|detail/i.test(text)) return 'hand';
-  if (/express|automatic|tunnel|touch[\s-]*(less|free)|soft[\s-]*touch|wash\s*club|unlimited|member|package|ultimate|deluxe|premium|basic|platinum|ceramic|wash\s*pass|in[\s-]*bay/i.test(text)) return 'automatic';
+  if (/wash|express|automatic|tunnel|touch[\s-]*(less|free)|soft[\s-]*touch|unlimited|member|package|ultimate|deluxe|premium|basic|platinum|ceramic|graphene/i.test(text)) return 'automatic';
   return null;
 }
 const cleanLine = l => l.replace(/[|»«©®™_~=<>{}\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
-function describe(lines) {
-  const priceLine = lines.find(l => /total/i.test(l) && /\$\s?\d/.test(l)) || lines.find(l => /\$\s?\d/.test(l));
-  const price = priceLine?.match(/\$\s?(\d{1,3}(?:[.,]\d{2})?)/)?.[1]?.replace(',', '.');
-  const strip = l => l.replace(/\$\s?\d[\d.,]*/g, '').replace(/\b\d{1,2}:\d{2}\s*(am|pm)?\b/gi, '').replace(/\s+[•·\-–]\s*$/, '').trim();
-  const isDateish = l => !!findDate(l);
-  const place = lines.find(l => /autowash|auto wash/i.test(l) && strip(l).split(' ').length >= 2 && !isDateish(l))
-    || lines.find(l => /\d+\s+\w+.*\b(st|street|ave|avenue|blvd|rd|road|pkwy|parkway|dr|drive|way|hwy|ln|ct|pl)\b\.?/i.test(l));
-  const pkg = lines.find(l => l !== place && !isDateish(l) && strip(l).length >= 4 && strip(l).length <= 40 &&
-    /\b(ultimate|premium|deluxe|express|basic|ceramic|platinum|gold|silver|super|supreme|signature|works|best|better|good|self[\s-]*serv\w*|touch\w*|wash\s*(club|pass|package))\b/i.test(l));
-  return { price: price ? `$${price}` : '', place: place ? strip(place) : '', pkg: pkg ? strip(pkg) : '' };
+const DATE_RES = [
+  new RegExp(`\\b${MON_RE}\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?:,?\\s+\\d{4})?`, 'i'),
+  new RegExp(`\\b\\d{1,2}\\s+${MON_RE},?\\s+\\d{4}\\b`, 'i'),
+  /\b\d{4}-\d{1,2}-\d{1,2}\b/, /\b\d{1,2}[\/.]\d{1,2}(?:[\/.]\d{2,4})?\b/, /\b(today|yesterday)\b/i,
+];
+// A line with the date, time, prices and stray symbols taken out.
+function stripLine(l) {
+  for (const re of DATE_RES) l = l.replace(re, ' ');
+  return l.replace(/\$\s?\d[\d.,]*/g, ' ').replace(/\b\d{1,2}[:.]\d{2}\s*(am|pm)?\b/gi, ' ').replace(/\b(am|pm)\b/gi, ' ')
+    .replace(/[•·–—@&$%#*=+]/g, ' ').replace(/(^|\s)\S(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[-,.\s]+|[-,.\s]+$/g, '');
 }
-// Finds every wash in the text. A history screen can list several; each line
-// is grouped with the date line nearest to it.
+const VEHICLE_RE = /\b(19[5-9]\d|20[0-4]\d)\s+[a-z]{2,}/i;
+const compactCar = t => t.toLowerCase().replace(/\b(19[5-9]\d|20[0-4]\d)\b/g, '').replace(/[^a-z0-9]/g, '');
+function matchCar(vehicleText, cars) {
+  const vt = compactCar(vehicleText);
+  if (vt.length < 3) return null;
+  return cars.find(c => { const ct = compactCar(c.name); return ct.length >= 3 && (ct === vt || ct.includes(vt) || vt.includes(ct)); }) || null;
+}
+
+// Finds every wash in the text. Works for a single receipt and for history
+// lists, whether each row starts with the date or with the wash's name.
 function parseWashText(raw) {
   const lines = raw.split(/\n+/).map(cleanLine).filter(l => l.length > 1);
   const dateRows = lines.map((l, i) => ({ i, date: findDate(l) })).filter(r => r.date);
-  const groups = dateRows.length ? dateRows.map(r => ({ date: r.date, lines: [] })) : [{ date: null, lines: [] }];
+  if (!dateRows.length) dateRows.push({ i: 0, date: null });
+  // If the date lines also hold the wash's name, each row starts at its date line.
+  const dateFirst = dateRows.filter(r => r.date && stripLine(lines[r.i]).replace(/[^a-z]/gi, '').length >= 4).length > dateRows.length / 2;
+  const groups = dateRows.map(r => ({ date: r.date, lines: [] }));
   lines.forEach((l, i) => {
-    let best = 0;
-    dateRows.forEach((r, k) => { if (Math.abs(r.i - i) < Math.abs(dateRows[best].i - i)) best = k; });
-    groups[best].lines.push(l);
+    let k;
+    if (dateFirst) { k = dateRows.findLastIndex(r => r.i <= i); if (k < 0) return; }
+    else { k = 0; dateRows.forEach((r, j) => { if (Math.abs(r.i - i) < Math.abs(dateRows[k].i - i)) k = j; }); }
+    groups[k].lines.push({ text: l, isDate: i === dateRows[k].i });
   });
-  const whole = describe(lines);
+
   const washes = groups.map(g => {
-    const text = g.lines.join('\n'), d = describe(g.lines);
+    const vehicleLine = g.lines.find(l => !l.isDate && VEHICLE_RE.test(l.text));
+    const rest = g.lines.filter(l => l !== vehicleLine).map(l => ({ ...l, clean: stripLine(l.text) })).filter(l => /[a-z]{3}/i.test(l.clean));
+    const priceLine = g.lines.find(l => /total/i.test(l.text) && /\$\s?\d/.test(l.text)) || g.lines.find(l => /\$\s?\d/.test(l.text));
+    const price = priceLine?.text.match(/\$\s?(\d{1,3}(?:[.,]\d{2})?)/)?.[1]?.replace(',', '.');
+    const notHeading = l => !/autowash|auto wash|history|receipt|usage|thank/i.test(l.clean);
+    const pkgLine = (dateFirst && rest.find(l => l.isDate)) ||
+      rest.find(l => notHeading(l) && /serv|express|package|ultimate|deluxe|premium|basic|touch|\bbay\b/i.test(l.clean)) ||
+      rest.find(l => notHeading(l) && /wash/i.test(l.clean)) || null;
+    const placeLine = rest.find(l => l !== pkgLine && /autowash|auto wash|center|centre|\b(st|ave|blvd|rd|pkwy|dr|hwy|ln)\b/i.test(l.clean))
+      || (dateFirst ? rest.find(l => l !== pkgLine) : null);
+    const pkg = pkgLine?.clean || '';
     return {
-      date: g.date, type: detectType(text) || (groups.length === 1 ? detectType(raw) : null),
-      price: d.price, pkg: d.pkg, place: d.place || whole.place,
+      date: g.date, pkg, price: price ? `$${price}` : '',
+      place: placeLine?.clean || '', vehicle: vehicleLine ? stripLine(vehicleLine.text) : '',
+      type: detectType(pkg) || detectType(g.lines.map(l => l.text).join(' ')) || (groups.length === 1 ? detectType(raw) : null),
     };
-  });
-  const seen = new Set();
-  return washes.filter(w => { const k = `${w.date}|${w.type}|${w.price}`; if (seen.has(k)) return false; seen.add(k); return true; })
-    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  }).filter(w => w.date || w.pkg || w.price);
+
+  // Car-wash apps often add a phone-camera thumbnail that reads as a stray word
+  // ("spr Province Center"). Where several rows share an ending, keep just that.
+  const counts = new Map();
+  washes.forEach(w => { const words = w.place.split(' '); for (let k = 0; k < Math.min(3, words.length - 1); k++) { const t = words.slice(k).join(' '); counts.set(t, (counts.get(t) || 0) + 1); } });
+  const common = [...counts].filter(([t, n]) => n >= 2 && (t.split(' ').length >= 2 || t.length >= 6))
+    .sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0]?.[0];
+  if (common) washes.forEach(w => { if (w.place.includes(common)) w.place = common; });
+  return washes.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 }
-const washNote = w => [w.place, w.pkg, w.price].filter(Boolean).join(' · ');
+
+// Same car, same day = one wash. A short self-serve (like a 5-minute bonus)
+// is folded into the main wash of that day.
+function mergeSameDay(washes) {
+  const out = [];
+  for (const w of washes) {
+    const twin = out.find(o => o.date && o.date === w.date && compactCar(o.vehicle) === compactCar(w.vehicle));
+    if (!twin) { out.push({ ...w, extras: [] }); continue; }
+    const mins = x => +(x.pkg.match(/(\d+)\s*min/i)?.[1] || 0);
+    const [main, extra] = (twin.type === 'self' && w.type !== 'self') || (w.type === twin.type && mins(w) > mins(twin)) ? [w, twin] : [twin, w];
+    const merged = { ...main, extras: [...twin.extras, extra.type === 'self' && mins(extra) ? `${mins(extra)} min bonus` : extra.pkg].filter(Boolean) };
+    out[out.indexOf(twin)] = merged;
+  }
+  return out;
+}
+const washNote = w => [w.place, w.pkg + (w.extras?.length ? ` + ${w.extras.join(' + ')}` : ''), w.price].filter(Boolean).join(' · ');
 
 // ---------- Bottom sheet (used for every form and menu) ----------
 function openSheet(html, onMount) {
@@ -1083,22 +1129,56 @@ function entryForm(v, existing, lastType) {
       ta.value = n ? (noteBefore ? `${noteBefore}\n${n}` : n) : noteBefore;
       paint();
     };
-    const showResults = washes => {
-      const found = washes.filter(w => w.date || w.type || washNote(w));
-      if (!found.length) {
-        out.innerHTML = `<div class="import-status">Couldn’t find wash details in that. Try a screenshot of a single wash or receipt, or fill it in below.</div>`;
+    const showResults = async rawWashes => {
+      const washes = mergeSameDay(rawWashes.filter(w => w.date || w.type || washNote(w)));
+      if (!washes.length) {
+        out.innerHTML = `<div class="import-status">Couldn’t find wash details in that. Try a screenshot of your wash history or a receipt, or fill it in below.</div>`;
         return;
       }
-      applyWash(found[0]);
-      const got = [found[0].date && 'date', found[0].type && 'type', washNote(found[0]) && 'note'].filter(Boolean);
-      const label = w => [w.date ? fmtShort(w.date) : 'No date', typeLabel(w.type), w.price].filter(Boolean).join(' · ');
-      out.innerHTML = `<div class="import-status"><b>Filled in the ${got.join(', ')}.</b> Check it below, then tap Save Wash.
-        ${found.length > 1 ? `<div style="margin-top:8px">Found ${found.length} washes. Tap the one to log:</div>
-          <div class="chips" style="margin:8px 0 0">${found.map((w, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-w="${i}">${esc(label(w))}</button>`).join('')}</div>` : ''}</div>`;
-      out.querySelectorAll('[data-w]').forEach(c => c.onclick = () => {
-        applyWash(found[+c.dataset.w]);
-        out.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x === c));
+      const [cars, allEntries] = await Promise.all([DB.vehicles(), DB.allEntries()]);
+      const anyVehicles = washes.some(w => w.vehicle);
+      const rows = washes.map(w => {
+        const car = !w.vehicle ? (anyVehicles ? null : v) : matchCar(w.vehicle, cars);
+        const dup = car && w.date && allEntries.some(e => e.vehicleId === car.id && e.date === w.date);
+        return { w, car, dup, on: !!car && !dup && !!w.date };
       });
+      // One wash for this car: fill in the form so it can be checked and saved as usual.
+      const mine = rows.filter(r => r.car?.id === v.id);
+      if (rows.length === 1 || (mine.length === 1 && rows.every(r => r.car?.id === v.id || !r.car) && !mine[0].dup && rows.filter(r => r.w.date).length === 1)) {
+        const w = (mine[0] || rows[0]).w;
+        applyWash(w);
+        const got = [w.date && 'date', w.type && 'type', washNote(w) && 'note'].filter(Boolean);
+        out.innerHTML = `<div class="import-status"><b>Filled in the ${got.join(', ')}.</b> Check it below, then tap Save Wash.</div>`;
+        return;
+      }
+      const label = r => [r.w.date ? fmtShort(r.w.date) : 'No date', typeLabel(r.w.type)].filter(Boolean).join(' · ');
+      const where = r => r.dup ? `Already logged for ${r.car.name}` : r.car ? (r.car.id === v.id ? '' : `→ ${r.car.name}`) : r.w.vehicle ? `${r.w.vehicle} isn’t in your garage` : 'Car not shown';
+      const draw = () => {
+        const n = rows.filter(r => r.on).length;
+        out.innerHTML = `<div class="import-status"><b>Found ${plural(rows.length, 'wash').replace('washs', 'washes')}.</b> Checked ones will be logged. Same-day self-serve bonus time is counted as part of that day’s wash.</div>
+          <div class="list" style="margin-top:10px;gap:8px">${rows.map((r, i) => `
+            <label class="card" style="padding:10px 12px;gap:10px;animation:none;${r.car ? '' : 'opacity:.6'}">
+              <input type="checkbox" data-r="${i}" ${r.on ? 'checked' : ''} ${r.w.date ? '' : 'disabled'} style="width:22px;height:22px;flex:none;accent-color:var(--accent)">
+              <div class="card-body"><div class="card-title" style="font-size:16px">${esc(label(r))}</div>
+                <div class="card-sub" style="font-size:13px">${esc(washNote(r.w))}${where(r) ? `<br><b style="font-weight:600">${esc(where(r))}</b>` : ''}</div></div>
+            </label>`).join('')}</div>
+          <button type="button" class="btn" id="log-many" style="margin-top:10px" ${n ? '' : 'disabled'}>Log ${plural(n, 'Wash').replace('Washs', 'Washes')}</button>`;
+        out.querySelectorAll('[data-r]').forEach(cb => cb.onchange = () => {
+          const r = rows[+cb.dataset.r];
+          r.on = cb.checked;
+          if (r.on && !r.car) r.car = v;
+          draw();
+        });
+        out.querySelector('#log-many').onclick = async () => {
+          const chosen = rows.filter(r => r.on && r.w.date);
+          for (const [i, r] of chosen.entries())
+            await DB.saveEntry({ id: uid(), vehicleId: (r.car || v).id, createdAt: Date.now() + i, date: r.w.date, note: washNote(r.w), type: r.w.type, photo: null });
+          closeSheet();
+          toast(`Logged ${plural(chosen.length, 'wash').replace('washs', 'washes')} ✨`);
+          route();
+        };
+      };
+      draw();
     };
     sheet.querySelector('#shot-btn').onclick = () => shotInput.click();
     shotInput.onchange = async () => {
