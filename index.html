@@ -234,6 +234,19 @@
   .chip { padding: 7px 12px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-size: 15px; }
   .chip.on { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: transparent; color: var(--accent); font-weight: 600; }
 
+  /* ---------- Wash type + screenshot import ---------- */
+  .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+  .seg button { height: 42px; border-radius: 9px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .import-box { background: var(--card); border-radius: 14px; padding: 12px; margin-bottom: 16px; border: 1px solid var(--line); }
+  .import-box .btn { height: 44px; font-size: 15px; }
+  .import-status { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .import-status b { color: var(--text); }
+  .progress { height: 6px; border-radius: 3px; background: var(--line); margin-top: 8px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .link-btn { color: var(--accent); font-size: 14px; font-weight: 600; padding: 10px 0 0; }
+  .type-mix { color: var(--muted); font-size: 14px; margin: -8px 6px 16px; }
+
   .install-tip {
     background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-top: 18px;
     font-size: 14px; color: var(--muted); box-shadow: var(--shadow);
@@ -264,8 +277,15 @@ const ICON = {
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 10h8M8 14h5"/></svg>',
   drop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.3 0 .6.15.8.4C14.6 5.2 19 10.9 19 14.5a7 7 0 0 1-14 0c0-3.6 4.4-9.3 6.2-11.6.2-.25.5-.4.8-.4Z"/></svg>',
 };
+const WASH_TYPES = [
+  { id: 'automatic', label: 'Automatic' },
+  { id: 'self', label: 'Self-serve' },
+  { id: 'hand', label: 'Hand wash' },
+];
+const typeLabel = id => WASH_TYPES.find(t => t.id === id)?.label || '';
 const COLORS = ['#1e7bf2', '#19b8c9', '#22a565', '#f5a524', '#e5484d', '#8e4ec6', '#d6409f', '#3a3f4b'];
 
 // ---------- Database ----------
@@ -415,7 +435,7 @@ function washRhythm(entries /* newest first */) {
 
 // Quick-add note suggestions: things you've written in 2+ notes come first,
 // then common wash terms.
-const DEFAULT_TAGS = ['Exterior', 'Interior', 'Hand wash', 'Touchless', 'Wax', 'Tire shine', 'Vacuum', 'Bug & tar removal'];
+const DEFAULT_TAGS = ['Exterior', 'Interior', 'Touchless', 'Wax', 'Tire shine', 'Vacuum', 'Bug & tar removal'];
 async function noteSuggestions() {
   const counts = new Map();
   for (const e of await DB.allEntries()) {
@@ -592,6 +612,135 @@ function locationSheet() {
   });
 }
 
+// =====================================================================
+//  Read a wash from a screenshot (e.g. a car wash app's receipt or history).
+//  Uses Tesseract, a free text-recognition model that runs on the phone:
+//  the screenshot is never uploaded. The model itself (~5 MB) is downloaded
+//  from the jsDelivr CDN the first time and then kept by the browser.
+// =====================================================================
+const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+let ocrWorkerPromise = null;
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = src; el.onload = resolve;
+    el.onerror = () => { el.remove(); reject(new Error('Couldn’t download the text reader. It needs internet the first time.')); };
+    document.head.appendChild(el);
+  });
+}
+let ocrProgress = () => {};
+function getOcrWorker() {
+  if (!ocrWorkerPromise) {
+    ocrWorkerPromise = (async () => {
+      if (!window.Tesseract) await loadScript(TESSERACT_URL);
+      return Tesseract.createWorker('eng', 1, { logger: m => ocrProgress(m) });
+    })().catch(err => { ocrWorkerPromise = null; throw err; });
+  }
+  return ocrWorkerPromise;
+}
+// Grayscale the screenshot and flip dark mode to dark-text-on-light, which reads far better.
+function prepareForOcr(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), src = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(src);
+      const data = g.getImageData(0, 0, c.width, c.height), px = data.data;
+      let sum = 0;
+      for (let i = 0; i < px.length; i += 4) { const y = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; px[i] = px[i + 1] = px[i + 2] = y; sum += y; }
+      if (sum / (px.length / 4) < 110) for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = 255 - px[i];
+      g.putImageData(data, 0, 0);
+      resolve(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(src); reject(new Error('Couldn’t open that image')); };
+    img.src = src;
+  });
+}
+async function readScreenshot(file, onProgress) {
+  ocrProgress = m => {
+    if (m.status === 'recognizing text') onProgress('Reading the screenshot…', 0.35 + m.progress * 0.65);
+    else if (/load|initiali/.test(m.status)) onProgress('Getting the text reader ready (first time takes longer)…', Math.min(0.35, (m.progress || 0) * 0.35));
+  };
+  onProgress('Getting the text reader ready…', 0.02);
+  const [worker, canvas] = await Promise.all([getOcrWorker(), prepareForOcr(file)]);
+  const { data } = await worker.recognize(canvas);
+  return data.text || '';
+}
+
+// ---------- Turn the text into wash details ----------
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MON_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+function makeISO(y, m, d) {
+  const today = parseDate(todayISO());
+  const given = y != null;
+  if (y == null) y = today.getFullYear();
+  else if (y < 100) y += 2000;
+  const dt = new Date(y, m - 1, d);
+  if (dt.getMonth() !== m - 1 || dt.getDate() !== d || y < 2000) return null;
+  if (!given && dt > today) dt.setFullYear(y - 1);
+  if (dt > today) return null;
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+function findDate(line) {
+  let m;
+  if ((m = line.match(new RegExp(`\\b${MON_RE}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4}))?`, 'i'))))
+    return makeISO(m[3] ? +m[3] : null, MONTHS.indexOf(m[1].toLowerCase()) + 1, +m[2]);
+  if ((m = line.match(new RegExp(`\\b(\\d{1,2})\\s+${MON_RE},?\\s+(\\d{4})\\b`, 'i'))))
+    return makeISO(+m[3], MONTHS.indexOf(m[2].toLowerCase()) + 1, +m[1]);
+  if ((m = line.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/))) return makeISO(+m[1], +m[2], +m[3]);
+  if ((m = line.match(/\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/)) && !/\d[\/.]\d{1,2}[\/.]?\d*\s*(oz|gal|mi)\b/i.test(line))
+    return makeISO(m[3] ? +m[3] : null, +m[1], +m[2]);
+  if (/\btoday\b/i.test(line)) return todayISO();
+  if (/\byesterday\b/i.test(line)) { const d = parseDate(todayISO()); d.setDate(d.getDate() - 1); return makeISO(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+  return null;
+}
+function detectType(text) {
+  if (/self[\s-]*serv|self[\s-]*wash|\bbays?\b|\bwand\b|coin/i.test(text)) return 'self';
+  if (/hand[\s-]*wash|detail/i.test(text)) return 'hand';
+  if (/express|automatic|tunnel|touch[\s-]*(less|free)|soft[\s-]*touch|wash\s*club|unlimited|member|package|ultimate|deluxe|premium|basic|platinum|ceramic|wash\s*pass|in[\s-]*bay/i.test(text)) return 'automatic';
+  return null;
+}
+const cleanLine = l => l.replace(/[|»«©®™_~=<>{}\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+function describe(lines) {
+  const priceLine = lines.find(l => /total/i.test(l) && /\$\s?\d/.test(l)) || lines.find(l => /\$\s?\d/.test(l));
+  const price = priceLine?.match(/\$\s?(\d{1,3}(?:[.,]\d{2})?)/)?.[1]?.replace(',', '.');
+  const strip = l => l.replace(/\$\s?\d[\d.,]*/g, '').replace(/\b\d{1,2}:\d{2}\s*(am|pm)?\b/gi, '').replace(/\s+[•·\-–]\s*$/, '').trim();
+  const isDateish = l => !!findDate(l);
+  const place = lines.find(l => /autowash|auto wash/i.test(l) && strip(l).split(' ').length >= 2 && !isDateish(l))
+    || lines.find(l => /\d+\s+\w+.*\b(st|street|ave|avenue|blvd|rd|road|pkwy|parkway|dr|drive|way|hwy|ln|ct|pl)\b\.?/i.test(l));
+  const pkg = lines.find(l => l !== place && !isDateish(l) && strip(l).length >= 4 && strip(l).length <= 40 &&
+    /\b(ultimate|premium|deluxe|express|basic|ceramic|platinum|gold|silver|super|supreme|signature|works|best|better|good|self[\s-]*serv\w*|touch\w*|wash\s*(club|pass|package))\b/i.test(l));
+  return { price: price ? `$${price}` : '', place: place ? strip(place) : '', pkg: pkg ? strip(pkg) : '' };
+}
+// Finds every wash in the text. A history screen can list several; each line
+// is grouped with the date line nearest to it.
+function parseWashText(raw) {
+  const lines = raw.split(/\n+/).map(cleanLine).filter(l => l.length > 1);
+  const dateRows = lines.map((l, i) => ({ i, date: findDate(l) })).filter(r => r.date);
+  const groups = dateRows.length ? dateRows.map(r => ({ date: r.date, lines: [] })) : [{ date: null, lines: [] }];
+  lines.forEach((l, i) => {
+    let best = 0;
+    dateRows.forEach((r, k) => { if (Math.abs(r.i - i) < Math.abs(dateRows[best].i - i)) best = k; });
+    groups[best].lines.push(l);
+  });
+  const whole = describe(lines);
+  const washes = groups.map(g => {
+    const text = g.lines.join('\n'), d = describe(g.lines);
+    return {
+      date: g.date, type: detectType(text) || (groups.length === 1 ? detectType(raw) : null),
+      price: d.price, pkg: d.pkg, place: d.place || whole.place,
+    };
+  });
+  const seen = new Set();
+  return washes.filter(w => { const k = `${w.date}|${w.type}|${w.price}`; if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+const washNote = w => [w.place, w.pkg, w.price].filter(Boolean).join(' · ');
+
 // ---------- Bottom sheet (used for every form and menu) ----------
 function openSheet(html, onMount) {
   closeSheet(true);
@@ -743,6 +892,8 @@ async function renderVehicle(id) {
   const year = String(new Date().getFullYear());
   const thisYear = entries.filter(e => e.date.startsWith(year)).length;
   const r = washRhythm(entries);
+  const mix = WASH_TYPES.map(t => ({ ...t, n: entries.filter(e => e.type === t.id).length })).filter(t => t.n);
+  const mixLine = mix.length ? `<div class="type-mix">${mix.map(t => `${t.n} ${t.label.toLowerCase()}`).join(' · ')}</div>` : '';
   let insight = '';
   if (r.learned) {
     const dueDate = new Date(parseDate(r.last).getTime() + r.every * 86400000);
@@ -769,7 +920,7 @@ async function renderVehicle(id) {
       <button class="card entry" data-entry="${e.id}">
         <div class="date-chip"><div class="m">${d.toLocaleDateString(undefined, { month: 'short' })}</div><div class="d">${d.getDate()}</div></div>
         <div class="card-body">
-          <div class="card-sub" style="margin:0 0 3px">${daysAgo(e.date)} · ${d.getFullYear()}</div>
+          <div class="card-sub" style="margin:0 0 3px">${daysAgo(e.date)} · ${d.getFullYear()}${e.type ? ` · ${typeLabel(e.type)}` : ''}</div>
           <div class="entry-note ${e.note ? '' : 'empty'}">${e.note ? esc(e.note) : 'No note'}</div>
         </div>
         ${e.photo ? `<img class="entry-thumb" src="${photoURL(e.photo)}" alt="">` : ''}
@@ -783,6 +934,7 @@ async function renderVehicle(id) {
       <div class="stat"><b>${thisYear}</b><span>${year}</span></div>
       <div class="stat"><b style="font-size:17px;line-height:1.55">${entries[0] ? daysAgo(entries[0].date) : '—'}</b><span>Last wash</span></div>
     </div>
+    ${mixLine}
     ${insight}
     ${entries.length ? `<div class="section-label">Wash history</div><div class="list">${list}</div>`
       : `<div class="empty-state" style="padding-top:30px">
@@ -793,7 +945,7 @@ async function renderVehicle(id) {
 
   $('#back').onclick = () => location.hash = '#/';
   $('#car-menu').onclick = () => vehicleMenu(v);
-  $('#add-entry').onclick = () => entryForm(v);
+  $('#add-entry').onclick = () => entryForm(v, null, entries[0]?.type);
   document.querySelectorAll('[data-entry]').forEach(el =>
     el.onclick = () => entryDetail(v, entries.find(e => e.id === el.dataset.entry)));
 }
@@ -861,13 +1013,28 @@ function vehicleMenu(v) {
   });
 }
 
-function entryForm(v, existing) {
+function entryForm(v, existing, lastType) {
+  let type = existing ? existing.type || null : lastType || null;
   openSheet(`
     <div class="sheet-head"><h3>${existing ? 'Edit Wash' : 'Log a Wash'}</h3></div>
     <form id="ef">
+      <div class="import-box">
+        <button type="button" class="btn secondary" id="shot-btn">${ICON.scan} Fill In From a Screenshot</button>
+        <input type="file" accept="image/*" id="shot-input" hidden>
+        <div id="import-out"></div>
+        <button type="button" class="link-btn" id="paste-toggle">Or paste text instead</button>
+        <div id="paste-box" hidden>
+          <textarea id="paste-text" placeholder="Paste the wash details here" style="min-height:80px;margin-top:8px"></textarea>
+          <div style="font-size:13px;color:var(--muted);margin:6px 4px 8px">On iPhone: open the screenshot in Photos, press and hold on the text, tap Select All, then Copy.</div>
+          <button type="button" class="btn secondary" id="paste-go">Use This Text</button>
+        </div>
+      </div>
       <label class="field"><span>Date</span>
         <input type="date" name="date" value="${existing?.date || todayISO()}" required>
       </label>
+      <div class="field" style="margin-bottom:14px"><span class="field-label">Type</span>
+        <div class="seg" id="type-seg">${WASH_TYPES.map(t => `<button type="button" data-type="${t.id}">${t.label}</button>`).join('')}</div>
+      </div>
       <label class="field"><span>Note</span>
         <textarea name="note" placeholder="Where, what package, how it turned out…" maxlength="500">${esc(existing?.note)}</textarea>
       </label>
@@ -899,6 +1066,64 @@ function entryForm(v, existing) {
       paint();
     });
     ta.addEventListener('input', paint);
+
+    // Wash type: tap to pick, tap the selected one again to clear it.
+    const seg = sheet.querySelector('#type-seg');
+    const paintType = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.type === type));
+    seg.querySelectorAll('button').forEach(b => b.onclick = () => { type = type === b.dataset.type ? null : b.dataset.type; paintType(); });
+    paintType();
+
+    // Screenshot / pasted text import.
+    const out = sheet.querySelector('#import-out'), shotInput = sheet.querySelector('#shot-input');
+    const noteBefore = ta.value.trim();
+    const applyWash = w => {
+      if (w.date) form.date.value = w.date;
+      if (w.type) { type = w.type; paintType(); }
+      const n = washNote(w);
+      ta.value = n ? (noteBefore ? `${noteBefore}\n${n}` : n) : noteBefore;
+      paint();
+    };
+    const showResults = washes => {
+      const found = washes.filter(w => w.date || w.type || washNote(w));
+      if (!found.length) {
+        out.innerHTML = `<div class="import-status">Couldn’t find wash details in that. Try a screenshot of a single wash or receipt, or fill it in below.</div>`;
+        return;
+      }
+      applyWash(found[0]);
+      const got = [found[0].date && 'date', found[0].type && 'type', washNote(found[0]) && 'note'].filter(Boolean);
+      const label = w => [w.date ? fmtShort(w.date) : 'No date', typeLabel(w.type), w.price].filter(Boolean).join(' · ');
+      out.innerHTML = `<div class="import-status"><b>Filled in the ${got.join(', ')}.</b> Check it below, then tap Save Wash.
+        ${found.length > 1 ? `<div style="margin-top:8px">Found ${found.length} washes. Tap the one to log:</div>
+          <div class="chips" style="margin:8px 0 0">${found.map((w, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-w="${i}">${esc(label(w))}</button>`).join('')}</div>` : ''}</div>`;
+      out.querySelectorAll('[data-w]').forEach(c => c.onclick = () => {
+        applyWash(found[+c.dataset.w]);
+        out.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x === c));
+      });
+    };
+    sheet.querySelector('#shot-btn').onclick = () => shotInput.click();
+    shotInput.onchange = async () => {
+      const file = shotInput.files[0];
+      shotInput.value = '';
+      if (!file) return;
+      out.innerHTML = `<div class="import-status"><span id="ocr-msg">Starting…</span><div class="progress"><i id="ocr-bar"></i></div></div>`;
+      try {
+        const text = await readScreenshot(file, (msg, p) => {
+          const m = out.querySelector('#ocr-msg'), bar = out.querySelector('#ocr-bar');
+          if (m) m.textContent = msg;
+          if (bar) bar.style.width = `${Math.round(p * 100)}%`;
+        });
+        showResults(parseWashText(text));
+      } catch (err) {
+        console.error(err);
+        out.innerHTML = `<div class="import-status">${esc(err.message || 'Couldn’t read that screenshot.')} You can paste the text instead.</div>`;
+      }
+    };
+    const pasteBox = sheet.querySelector('#paste-box');
+    sheet.querySelector('#paste-toggle').onclick = () => { pasteBox.hidden = !pasteBox.hidden; if (!pasteBox.hidden) sheet.querySelector('#paste-text').focus(); };
+    sheet.querySelector('#paste-go').onclick = () => {
+      const t = sheet.querySelector('#paste-text').value;
+      if (t.trim()) { showResults(parseWashText(t)); pasteBox.hidden = true; }
+    };
     sheet.querySelector('[data-cancel]').onclick = () => closeSheet();
     form.onsubmit = async e => {
       e.preventDefault();
@@ -906,6 +1131,7 @@ function entryForm(v, existing) {
         ...(existing || { id: uid(), vehicleId: v.id, createdAt: Date.now() }),
         date: form.date.value || todayISO(),
         note: form.note.value.trim(),
+        type,
         photo: getPhoto(),
       };
       await DB.saveEntry(entry);
@@ -919,6 +1145,7 @@ function entryForm(v, existing) {
 function entryDetail(v, e) {
   openSheet(`
     <div class="sheet-head"><h3>${fmtLong(e.date)}</h3></div>
+    ${e.type ? `<div class="card-sub" style="margin:-8px 0 12px">${typeLabel(e.type)}</div>` : ''}
     ${e.photo ? `<img class="detail-photo" src="${photoURL(e.photo)}" alt="Wash photo">` : ''}
     <div class="entry-note ${e.note ? '' : 'empty'}" style="font-size:17px">${e.note ? esc(e.note) : 'No note'}</div>
     <div class="sheet-actions">
