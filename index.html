@@ -247,6 +247,36 @@
   .link-btn { color: var(--accent); font-size: 14px; font-weight: 600; padding: 10px 0 0; }
   .type-mix { color: var(--muted); font-size: 14px; margin: -8px 6px 16px; }
 
+  /* ---------- Care tracker, insights, menus ---------- */
+  .panel { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 14px; }
+  .panel h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; display: flex; justify-content: space-between; align-items: center; }
+  .panel h4 a, .panel h4 button { text-transform: none; letter-spacing: 0; color: var(--accent); font-size: 14px; text-decoration: none; }
+  .care-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); width: 100%; text-align: left; }
+  .care-row:first-of-type { border-top: 0; }
+  .care-row .card-body div:first-child { font-weight: 600; font-size: 16px; }
+  .pill.ok { background: color-mix(in srgb, #22a565 16%, transparent); color: #1a8a52; }
+  .pill.none { background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--muted); }
+  .care-row .pill { margin: 0; flex: none; }
+  .hl { display: flex; gap: 10px; padding: 8px 0; font-size: 16px; border-top: 1px solid var(--line); }
+  .hl:first-of-type { border-top: 0; }
+  .hl .ico { flex: none; width: 24px; text-align: center; }
+  .bars { display: grid; gap: 4px; align-items: end; height: 120px; margin-top: 6px; }
+  .bar { display: flex; flex-direction: column-reverse; border-radius: 5px 5px 2px 2px; overflow: hidden; min-height: 3px; background: var(--line); }
+  .bar i { display: block; }
+  .bar-labels { display: grid; gap: 4px; font-size: 11px; color: var(--muted); text-align: center; margin-top: 4px; font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .big-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .big-stats b { display: block; font-size: 22px; letter-spacing: -0.01em; }
+  .big-stats span { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .money { display: flex; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding-left: 12px; }
+  .money input { border: 0 !important; background: transparent !important; padding-left: 4px !important; }
+  .verdict { margin-top: 12px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 15px; }
+  .filter-row { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 14px; padding-bottom: 2px; }
+  .filter-row .chip { flex: none; }
+  .head-btns { display: flex; gap: 10px; }
+  .text-btn { color: var(--accent); font-weight: 600; font-size: 15px; padding: 6px 2px; }
+
   .install-tip {
     background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-top: 18px;
     font-size: 14px; color: var(--muted); box-shadow: var(--shadow);
@@ -276,6 +306,7 @@ const ICON = {
   chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 10h8M8 14h5"/></svg>',
   drop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.3 0 .6.15.8.4C14.6 5.2 19 10.9 19 14.5a7 7 0 0 1-14 0c0-3.6 4.4-9.3 6.2-11.6.2-.25.5-.4.8-.4Z"/></svg>',
@@ -456,6 +487,264 @@ async function noteSuggestions() {
   return [...learned, ...DEFAULT_TAGS.filter(t => !have.has(t.toLowerCase()))].slice(0, 10);
 }
 
+// ---------- Prices ----------
+// A wash's price: the price field, or a "$12.50" written in its note (older washes).
+function entryPrice(e) {
+  if (typeof e.price === 'number' && e.price >= 0) return e.price;
+  const m = (e.note || '').match(/\$\s?(\d{1,4}(?:\.\d{1,2})?)/);
+  return m ? +m[1] : null;
+}
+const money = n => n == null ? '—' : n.toLocaleString(undefined, { style: 'currency', currency: 'USD', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+
+// ---------- Care tracker ----------
+// Spots care jobs in your wash notes and type, and says when each is due.
+const CARE = [
+  { id: 'protect', label: 'Wax or coating', re: /\b(wax\w*|sealant|ceramic|graphene|coating)\b/i, every: 90 },
+  { id: 'interior', label: 'Interior clean', re: /\b(interior|vacuum\w*|detail\w*)\b/i, every: 30 },
+  { id: 'tires', label: 'Tire shine', re: /\b(tire|tyre)s?\b/i, every: 30 },
+];
+const CARE_CHOICES = [[14, '2 weeks'], [30, '1 month'], [60, '2 months'], [90, '3 months'], [180, '6 months'], [0, 'Don’t track']];
+function careStatus(v, entries /* newest first */) {
+  return CARE.map(c => {
+    const every = v.care?.[c.id] ?? c.every;
+    const last = entries.find(e => c.re.test(e.note || '') || (c.id === 'interior' && e.type === 'hand' && /interior/i.test(e.note || '')));
+    const since = last ? Math.round((parseDate(todayISO()) - parseDate(last.date)) / 86400000) : null;
+    const left = last ? every - since : null;
+    const state = !every ? 'off' : !last ? 'none' : left < 0 ? 'over' : left <= Math.max(5, every * 0.15) ? 'soon' : 'ok';
+    return { ...c, every, last, since, left, state };
+  });
+}
+function careCardHTML(v, entries) {
+  if (!entries.length) return '';
+  const rows = careStatus(v, entries).map(c => {
+    const pill = c.state === 'off' ? ['none', 'Off'] : c.state === 'none' ? ['none', 'No record'] : c.state === 'over' ? ['stale', `${plural(-c.left, 'day')} overdue`]
+      : c.state === 'soon' ? ['stale', c.left === 0 ? 'Due today' : `Due in ${plural(c.left, 'day')}`] : ['ok', 'OK'];
+    const sub = c.state === 'off' ? 'Not tracked' : c.last ? `Last ${daysAgo(c.last.date).toLowerCase()} · every ${CARE_CHOICES.find(x => x[0] === c.every)?.[1] || `${c.every} days`}`
+      : `Add “${c.id === 'protect' ? 'Wax' : c.id === 'interior' ? 'Interior' : 'Tire shine'}” to a wash note to track it`;
+    return `<button class="care-row" data-care="${c.id}"><div class="card-body"><div>${esc(c.label)}</div><div class="card-sub" style="font-size:13px">${esc(sub)}</div></div><span class="pill ${pill[0]}">${esc(pill[1])}</span></button>`;
+  }).join('');
+  return `<div class="panel"><h4>Care tracker</h4>${rows}</div>`;
+}
+function careSheet(v, careId) {
+  const c = CARE.find(x => x.id === careId);
+  const cur = v.care?.[careId] ?? c.every;
+  openSheet(`
+    <div class="sheet-head"><h3>${esc(c.label)}</h3></div>
+    <p style="color:var(--muted);margin:0 0 14px">How often should this be done for ${esc(v.name)}? The app finds it in your wash notes, so tap the matching quick-add button when you log a wash.</p>
+    <div class="sheet-actions" style="margin-top:0">${CARE_CHOICES.map(([d, l]) => `<button class="btn ${d === cur ? '' : 'secondary'}" data-d="${d}">${l}</button>`).join('')}</div>`, sheet => {
+    sheet.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => {
+      await DB.saveVehicle({ ...v, care: { ...(v.care || {}), [careId]: +b.dataset.d } });
+      closeSheet(); route();
+    });
+  });
+}
+
+// ---------- Insights ----------
+const TYPE_COLORS = { automatic: 'var(--accent)', self: '#19b8c9', hand: '#8e4ec6', none: 'color-mix(in srgb, var(--muted) 45%, transparent)' };
+const ymKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+// Plain-language observations about your washing habits.
+function highlights(entries /* newest first */, vehicles) {
+  const out = [];
+  const add = (ico, text) => out.push({ ico, text });
+  if (entries.length < 3) return out;
+  const today = parseDate(todayISO()), y = today.getFullYear();
+  const dayOfYear = d => Math.floor((d - new Date(d.getFullYear(), 0, 1)) / 86400000);
+  const thisYear = entries.filter(e => e.date.startsWith(String(y))).length;
+  const lastYearSoFar = entries.filter(e => e.date.startsWith(String(y - 1)) && dayOfYear(parseDate(e.date)) <= dayOfYear(today)).length;
+  if (lastYearSoFar) add('📈', `${plural(thisYear, 'wash').replace('washs', 'washes')} so far this year, ${thisYear === lastYearSoFar ? 'the same as' : thisYear > lastYearSoFar ? `${thisYear - lastYearSoFar} more than` : `${lastYearSoFar - thisYear} fewer than`} this time last year.`);
+  const dows = [0, 0, 0, 0, 0, 0, 0];
+  entries.forEach(e => dows[parseDate(e.date).getDay()]++);
+  const topDow = dows.indexOf(Math.max(...dows));
+  if (dows[topDow] >= 2 && dows[topDow] / entries.length >= 0.25)
+    add('📅', `You wash most on ${new Date(2024, 0, 7 + topDow).toLocaleDateString(undefined, { weekday: 'long' })}s (${Math.round(dows[topDow] / entries.length * 100)}% of washes).`);
+  const typed = entries.filter(e => e.type);
+  if (typed.length >= 3) {
+    const t = WASH_TYPES.map(w => ({ ...w, n: typed.filter(e => e.type === w.id).length })).sort((a, b) => b.n - a.n)[0];
+    add('🧽', `${t.label} is your go-to: ${Math.round(t.n / typed.length * 100)}% of washes with a type.`);
+  }
+  const months = {};
+  entries.forEach(e => { const k = e.date.slice(0, 7); months[k] = (months[k] || 0) + 1; });
+  const topMonth = Object.entries(months).sort((a, b) => b[1] - a[1])[0];
+  if (topMonth && topMonth[1] >= 3) add('🏆', `Busiest month: ${parseDate(topMonth[0] + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} with ${topMonth[1]} washes.`);
+  // Longest gap per car in the last year
+  let gap = null;
+  for (const v of vehicles) {
+    const ds = [...new Set(entries.filter(e => e.vehicleId === v.id).map(e => e.date))].filter(d => (today - parseDate(d)) / 86400000 <= 365);
+    for (let i = 0; i + 1 < ds.length; i++) {
+      const g = Math.round((parseDate(ds[i]) - parseDate(ds[i + 1])) / 86400000);
+      if (!gap || g > gap.g) gap = { g, from: ds[i + 1], to: ds[i], v };
+    }
+  }
+  if (gap && gap.g >= 14) add('⏳', `Longest stretch without a wash: ${gap.g} days${vehicles.length > 1 ? ` (${gap.v.name})` : ''}, ${fmtShort(gap.from)} to ${fmtShort(gap.to)}.`);
+  const priced = entries.filter(e => entryPrice(e) != null);
+  if (priced.length >= 2) {
+    const avg = priced.reduce((s, e) => s + entryPrice(e), 0) / priced.length;
+    add('💵', `You spend about ${money(Math.round(avg * 100) / 100)} per wash on average.`);
+  }
+  return out;
+}
+
+async function renderInsights(carId) {
+  const [vehicles, all] = await Promise.all([DB.vehicles(), DB.allEntries()]);
+  vehicles.sort((a, b) => a.createdAt - b.createdAt);
+  const car = vehicles.find(v => v.id === carId) || null;
+  const entries = sortByDate(car ? all.filter(e => e.vehicleId === car.id) : all);
+  $('#header').innerHTML = `
+    <div class="nav"><button class="nav-btn" id="back">${ICON.back}${car ? 'Back' : 'Garage'}</button></div>
+    <h1>Insights</h1><div class="subtitle">${car ? esc(car.name) : 'All cars'} · ${plural(entries.length, 'wash').replace('washs', 'washes')}</div>`;
+  $('#back').onclick = () => history.length > 1 ? history.back() : (location.hash = car ? `#/car/${car.id}` : '#/');
+
+  const filter = vehicles.length > 1 ? `<div class="filter-row">${[{ id: '', name: 'All cars' }, ...vehicles].map(v =>
+    `<button class="chip ${(car?.id || '') === v.id ? 'on' : ''}" data-f="${v.id}">${esc(v.name)}</button>`).join('')}</div>` : '';
+
+  if (!entries.length) {
+    $('#view').innerHTML = `${filter}<div class="empty-state"><h2>No washes yet</h2><p>Log a few washes and your insights will show up here.</p></div>`;
+  } else {
+    // Last 12 months, stacked by wash type
+    const now = parseDate(todayISO());
+    const months = Array.from({ length: 12 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - 11 + i, 1));
+    const byMonth = months.map(m => {
+      const k = ymKey(m), list = entries.filter(e => e.date.startsWith(k));
+      return { m, n: list.length, parts: ['automatic', 'self', 'hand', 'none'].map(t => ({ t, n: list.filter(e => (e.type || 'none') === t).length })) };
+    });
+    const maxM = Math.max(1, ...byMonth.map(x => x.n));
+    const monthBars = `<div class="bars" style="grid-template-columns:repeat(12,minmax(0,1fr))">${byMonth.map(x =>
+      `<div class="bar" style="height:${Math.max(3, x.n / maxM * 100)}%" title="${x.n}">${x.parts.filter(p => p.n).map(p => `<i style="height:${p.n / x.n * 100}%;background:${TYPE_COLORS[p.t]}"></i>`).join('')}</div>`).join('')}</div>
+      <div class="bar-labels" style="grid-template-columns:repeat(12,minmax(0,1fr))">${byMonth.map(x => `<span>${x.m.toLocaleDateString(undefined, { month: 'narrow' })}</span>`).join('')}</div>
+      <div class="legend">${[['automatic', 'Automatic'], ['self', 'Self-serve'], ['hand', 'Hand wash'], ['none', 'No type']].filter(([t]) => entries.some(e => (e.type || 'none') === t))
+        .map(([t, l]) => `<span><i style="background:${TYPE_COLORS[t]}"></i>${l}</span>`).join('')}</div>`;
+
+    const dows = [0, 0, 0, 0, 0, 0, 0];
+    entries.forEach(e => dows[parseDate(e.date).getDay()]++);
+    const maxD = Math.max(1, ...dows);
+    const order = [1, 2, 3, 4, 5, 6, 0];
+    const dowBars = `<div class="bars" style="grid-template-columns:repeat(7,minmax(0,1fr));height:80px">${order.map(i =>
+      `<div class="bar" style="height:${Math.max(3, dows[i] / maxD * 100)}%"><i style="height:100%;background:${dows[i] === maxD ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 45%, transparent)'}"></i></div>`).join('')}</div>
+      <div class="bar-labels" style="grid-template-columns:repeat(7,minmax(0,1fr))">${order.map(i => `<span>${new Date(2024, 0, 7 + i).toLocaleDateString(undefined, { weekday: 'short' })}</span>`).join('')}</div>`;
+
+    // Spending
+    const priced = entries.filter(e => entryPrice(e) != null);
+    const sum = list => list.reduce((s, e) => s + (entryPrice(e) ?? 0), 0);
+    const ym = ymKey(now), yr = String(now.getFullYear());
+    const spend = priced.length ? `<div class="panel"><h4>Spending</h4><div class="big-stats">
+        <div><b>${money(sum(priced.filter(e => e.date.startsWith(ym))))}</b><span>This month</span></div>
+        <div><b>${money(sum(priced.filter(e => e.date.startsWith(yr))))}</b><span>${yr}</span></div>
+        <div><b>${money(Math.round(sum(priced) / priced.length * 100) / 100)}</b><span>Per wash</span></div></div>
+        ${priced.length < entries.length ? `<div class="card-sub" style="margin-top:8px">Based on ${priced.length} of ${entries.length} washes that have a price.</div>` : ''}</div>`
+      : `<div class="panel"><h4>Spending</h4><div class="card-sub">Add a price when you log a wash (screenshots with prices fill it in) to see what you spend.</div></div>`;
+
+    const hls = highlights(entries, car ? [car] : vehicles);
+    $('#view').innerHTML = `${filter}
+      ${hls.length ? `<div class="panel"><h4>Highlights</h4>${hls.map(h => `<div class="hl"><span class="ico">${h.ico}</span><div>${esc(h.text)}</div></div>`).join('')}</div>` : ''}
+      <div class="panel"><h4>Washes per month</h4>${monthBars}</div>
+      <div class="panel"><h4>Favorite days</h4>${dowBars}</div>
+      ${spend}
+      ${membershipPanel(entries)}`;
+    wireMembership(entries);
+  }
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => location.replace(b.dataset.f ? `#/insights/${b.dataset.f}` : '#/insights'));
+}
+
+// "Would an unlimited plan save me money?" Uses your real pace of automatic
+// washes over the last 3 months (a plan's monthly price vs. washes x price).
+const PLAN_KEY = 'cwl-plan';
+function membershipPanel() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(PLAN_KEY)) || {}; } catch {}
+  return `<div class="panel" id="plan"><h4>Unlimited plan check</h4>
+    <div class="card-sub" style="margin-bottom:10px">Is a monthly unlimited wash plan worth it at the rate you actually wash? Self-serve visits aren’t counted, since plans usually cover only automatic washes.</div>
+    <label class="field" style="margin-bottom:10px"><span>Plan price per month</span><div class="money">$<input type="text" inputmode="decimal" id="plan-price" placeholder="30" value="${esc(saved.plan ?? '')}"></div></label>
+    <label class="field" style="margin-bottom:0"><span>Price of one wash without a plan</span><div class="money">$<input type="text" inputmode="decimal" id="plan-single" placeholder="Average of your washes" value="${esc(saved.single ?? '')}"></div></label>
+    <div id="plan-out"></div></div>`;
+}
+function wireMembership(entries) {
+  const auto = entries.filter(e => e.type === 'automatic');
+  const today = parseDate(todayISO());
+  const recent = auto.filter(e => (today - parseDate(e.date)) / 86400000 <= 90);
+  let perMonth = recent.length / 3;
+  if (recent.length < 2 && auto.length >= 2) {
+    const span = Math.max(30, (parseDate(auto[0].date) - parseDate(auto[auto.length - 1].date)) / 86400000);
+    perMonth = auto.length / (span / 30.4);
+  }
+  const pricedAuto = auto.filter(e => entryPrice(e) != null);
+  const avgAuto = pricedAuto.length ? pricedAuto.reduce((s, e) => s + entryPrice(e), 0) / pricedAuto.length : null;
+  const draw = () => {
+    const plan = parseFloat($('#plan-price').value), single = parseFloat($('#plan-single').value) || avgAuto;
+    localStorage.setItem(PLAN_KEY, JSON.stringify({ plan: $('#plan-price').value, single: $('#plan-single').value }));
+    const out = $('#plan-out');
+    if (!(plan > 0)) { out.innerHTML = ''; return; }
+    if (!(single > 0)) { out.innerHTML = `<div class="verdict">Enter the price of one wash, or log some automatic washes with prices.</div>`; return; }
+    const breakEven = plan / single, pay = perMonth * single, diff = pay - plan;
+    const pace = `You average <b>${perMonth.toFixed(1)}</b> automatic wash${perMonth.toFixed(1) === '1.0' ? '' : 'es'} a month`;
+    out.innerHTML = `<div class="verdict">${pace}${!$('#plan-single').value && avgAuto ? ` at about ${money(Math.round(avgAuto * 100) / 100)} each` : ''}, so about <b>${money(Math.round(pay))}</b> a month.
+      The plan pays off at <b>${breakEven.toFixed(1)}</b> washes a month.<br><br>
+      ${diff > 1 ? `👍 <b>The plan would save you about ${money(Math.round(diff))} a month</b> at your pace.`
+        : diff < -1 ? `👎 <b>Paying per wash is cheaper by about ${money(Math.round(-diff))} a month</b> at your pace. You’d need ${Math.ceil(breakEven - perMonth)} more wash${Math.ceil(breakEven - perMonth) === 1 ? '' : 'es'} a month to break even.`
+        : `🤝 <b>It’s about even</b> at your pace.`}</div>`;
+  };
+  ['#plan-price', '#plan-single'].forEach(id => $(id).addEventListener('input', draw));
+  draw();
+}
+
+// ---------- Backup & restore ----------
+// Saves everything (photos included) to one file you can keep in Files or iCloud Drive.
+const blobToDataURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+const dataURLToBlob = async u => (await fetch(u)).blob();
+async function backup() {
+  toast('Preparing backup…');
+  const [vehicles, entries] = await Promise.all([DB.vehicles(), DB.allEntries()]);
+  const pack = async x => ({ ...x, photo: x.photo ? await blobToDataURL(x.photo) : null });
+  const data = { app: 'car-wash-log', version: 1, exportedAt: new Date().toISOString(),
+    vehicles: await Promise.all(vehicles.map(pack)), entries: await Promise.all(entries.map(pack)),
+    settings: { location: getLoc(), plan: localStorage.getItem(PLAN_KEY) } };
+  const name = `car-wash-log-backup-${todayISO()}.json`;
+  const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Car Wash Log backup' }); }
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+    localStorage.setItem('cwl-last-backup', todayISO());
+    toast('Backup ready');
+  } catch (err) { if (err.name !== 'AbortError') toast('Couldn’t make the backup'); }
+}
+async function restore(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { return toast('That file isn’t a Car Wash Log backup'); }
+  if (data?.app !== 'car-wash-log' || !Array.isArray(data.vehicles) || !Array.isArray(data.entries)) return toast('That file isn’t a Car Wash Log backup');
+  const [have, haveE] = await Promise.all([DB.vehicles(), DB.allEntries()]);
+  const vIds = new Set(have.map(v => v.id)), eIds = new Set(haveE.map(e => e.id));
+  let nv = 0, ne = 0;
+  for (const v of data.vehicles) if (!vIds.has(v.id)) { await DB.saveVehicle({ ...v, photo: v.photo ? await dataURLToBlob(v.photo) : null }); nv++; }
+  for (const e of data.entries) if (!eIds.has(e.id)) { await DB.saveEntry({ ...e, photo: e.photo ? await dataURLToBlob(e.photo) : null }); ne++; }
+  if (!getLoc() && data.settings?.location) localStorage.setItem(LOC_KEY, JSON.stringify(data.settings.location));
+  closeSheet();
+  toast(nv || ne ? `Restored ${plural(nv, 'car')} and ${plural(ne, 'wash').replace('washs', 'washes')}` : 'Everything in that backup is already here');
+  route();
+}
+function garageMenu() {
+  const last = localStorage.getItem('cwl-last-backup');
+  openSheet(`
+    <div class="sheet-head"><h3>Garage</h3></div>
+    <div class="sheet-actions" style="margin-top:0">
+      <button class="btn secondary" data-ins>${ICON.chart} Insights</button>
+      <button class="btn secondary" data-wx>${ICON.sun} Wash Weather Location</button>
+      <button class="btn secondary" data-backup>Back Up My Data</button>
+      <button class="btn secondary" data-restore>Restore From a Backup</button>
+      <input type="file" accept="application/json,.json" id="restore-input" hidden>
+    </div>
+    <p style="color:var(--muted);font-size:14px;margin:14px 4px 0">Your data lives only on this phone. A backup saves your cars, washes and photos to one file. Keep it in Files or iCloud Drive in case you delete the app or switch phones. Last backup: <b>${last ? fmtShort(last) : 'never'}</b>.</p>`, sheet => {
+    sheet.querySelector('[data-ins]').onclick = () => { closeSheet(true); location.hash = '#/insights'; };
+    sheet.querySelector('[data-wx]').onclick = locationSheet;
+    sheet.querySelector('[data-backup]').onclick = backup;
+    const inp = sheet.querySelector('#restore-input');
+    sheet.querySelector('[data-restore]').onclick = () => inp.click();
+    inp.onchange = () => { if (inp.files[0]) restore(inp.files[0]); inp.value = ''; };
+  });
+}
+
 // ---------- Wash weather (free forecast from open-meteo.com, no account needed) ----------
 const LOC_KEY = 'cwl-location', WX_KEY = 'cwl-weather', WX_HIDE = 'cwl-weather-hidden';
 const getLoc = () => { try { return JSON.parse(localStorage.getItem(LOC_KEY)); } catch { return null; } };
@@ -463,18 +752,20 @@ const useF = () => /-(US|LR)$/i.test(navigator.language || '');
 
 async function getForecast(loc) {
   const unit = useF() ? 'fahrenheit' : 'celsius';
-  const key = `${loc.lat},${loc.lon},${unit}`;
+  const key = `v2,${loc.lat},${loc.lon},${unit}`;
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(WX_KEY)); } catch {}
+  // At most one forecast download an hour, to save battery and data.
   if (cached?.key === key && Date.now() - cached.at < 3600e3 && cached.daily.time.includes(todayISO())) return cached;
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}` +
-      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum` +
-      `&timezone=auto&past_days=2&forecast_days=8&temperature_unit=${unit}`;
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,wind_speed_10m_max` +
+      `&hourly=temperature_2m,precipitation_probability,wind_speed_10m,uv_index` +
+      `&timezone=auto&past_days=2&forecast_days=9&temperature_unit=${unit}&wind_speed_unit=${unit === 'fahrenheit' ? 'mph' : 'kmh'}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error('Weather service unavailable');
     const data = await res.json();
-    const fresh = { key, at: Date.now(), unit, daily: data.daily };
+    const fresh = { key, at: Date.now(), unit, daily: data.daily, hourly: data.hourly };
     localStorage.setItem(WX_KEY, JSON.stringify(fresh));
     return fresh;
   } catch (err) {
@@ -494,37 +785,87 @@ function wxEmoji(c) {
   return '🌧️';
 }
 
-// Picks the best day this week: dry, above freezing, and no rain the day after.
+// Wash Score (0-100) for each day, like dedicated car-wash weather apps:
+// rain that day and over the next two days matters most (rain re-dirties a
+// clean car), then freezing temps, strong wind (blows dust onto wet paint)
+// and extreme heat (water spots).
+function scoreDay(days, j, unit) {
+  const d = days[j];
+  if (!d) return null;
+  const F = unit === 'fahrenheit';
+  const freezing = F ? 34 : 1, chilly = F ? 42 : 6, hot = F ? 95 : 35;
+  const windy = F ? 20 : 32, veryWindy = F ? 30 : 48;
+  const why = [];
+  const hit = (pts, text) => { if (pts > 0) why.push({ pts, text }); return pts; };
+  const snowy = x => x && (x.snow > 0 || isSnow(x.code));
+  let s = 100;
+  s -= hit(Math.round(d.pop * 0.8) + (d.rain >= 2 ? 25 : 0) + (d.code >= 95 ? 20 : 0), `${snowy(d) ? 'Snow' : 'Rain'} likely`);
+  if (snowy(d)) s -= hit(40, 'Snow');
+  const n1 = days[j + 1], n2 = days[j + 2];
+  if (n1) s -= hit(Math.round(n1.pop * (n1.rain >= 2 ? 0.6 : 0.45)), `${snowy(n1) ? 'Snow' : 'Rain'} the next day`);
+  if (n2) s -= hit(Math.round(n2.pop * 0.2), `${snowy(n2) ? 'Snow' : 'Rain'} in 2 days`);
+  if (d.hi <= freezing) s -= hit(55, 'Below freezing');
+  else if (d.hi < chilly) s -= hit(12, 'Cold');
+  if (d.hi >= hot) s -= hit(15, 'Very hot (water spots)');
+  if (d.wind >= veryWindy) s -= hit(25, 'Very windy');
+  else if (d.wind >= windy) s -= hit(12, 'Windy');
+  why.sort((a, b) => b.pts - a.pts);
+  return { score: Math.max(0, Math.min(100, s)), why };
+}
+const scoreWord = n => n >= 80 ? 'Great' : n >= 60 ? 'Good' : n >= 40 ? 'Fair' : 'Skip';
+
+// Best 2-hour window in daylight: low rain chance, not freezing, gentle sun
+// and wind. Returns a label like "8–10 AM" or null.
+function bestHours(wx, date) {
+  const H = wx.hourly;
+  if (!H?.time) return null;
+  const F = wx.unit === 'fahrenheit', freezing = F ? 34 : 1, windy = F ? 15 : 24;
+  const hours = H.time.map((t, i) => ({ t, h: +t.slice(11, 13), pop: H.precipitation_probability?.[i] ?? 0, temp: H.temperature_2m?.[i], wind: H.wind_speed_10m?.[i] ?? 0, uv: H.uv_index?.[i] ?? 0 }))
+    .filter(x => x.t.startsWith(date) && x.h >= 7 && x.h <= 18);
+  const nowH = new Date().getHours();
+  const usable = date === todayISO() ? hours.filter(x => x.h > nowH) : hours;
+  const hs = x => 100 - x.pop - (x.temp <= freezing ? 60 : 0) - Math.max(0, x.uv - 5) * 6 - Math.max(0, x.wind - windy) * 2;
+  let best = null;
+  for (let i = 0; i + 1 < usable.length; i++) {
+    if (usable[i + 1].h !== usable[i].h + 1) continue;
+    const v = (hs(usable[i]) + hs(usable[i + 1])) / 2;
+    if (!best || v > best.v + 2) best = { v, h: usable[i].h };
+  }
+  if (!best || best.v < 30) return null;
+  const fmt = h => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' });
+  const a = fmt(best.h), b = fmt(best.h + 2), mer = x => x.match(/[AP]M/i)?.[0];
+  return `${mer(a) && mer(a) === mer(b) ? a.replace(/\s?[AP]M/i, '') : a}–${b}`;
+}
+
 function washOutlook(wx, dueNames) {
   const D = wx.daily;
   const days = D.time.map((date, i) => ({
     date, code: D.weather_code[i], hi: D.temperature_2m_max[i], lo: D.temperature_2m_min[i],
     pop: D.precipitation_probability_max[i] ?? 0, rain: D.precipitation_sum[i] ?? 0, snow: D.snowfall_sum[i] ?? 0,
+    wind: D.wind_speed_10m_max?.[i] ?? 0,
   }));
   let t0 = D.time.indexOf(todayISO());
   if (t0 < 0) t0 = Math.min(2, days.length - 1);
-  const freezing = wx.unit === 'fahrenheit' ? 34 : 1;
-  const wet = d => !!d && (d.pop >= 50 || d.rain >= 2 || d.snow > 0 || isSnow(d.code) || d.code >= 95);
-  const cold = d => !!d && d.hi <= freezing;
-  const good = j => !wet(days[j]) && !cold(days[j]) && !wet(days[j + 1]);
-  const week = days.slice(t0, t0 + 7);
-  let best = week.findIndex((_, i) => good(t0 + i));
+  const week = days.slice(t0, t0 + 7).map((d, i) => ({ ...d, ...scoreDay(days, t0 + i, wx.unit) }));
+  // Best day: the highest score, but take an earlier day if it's within 5 points.
+  const top = Math.max(...week.map(d => d.score));
+  let best = top >= 60 ? week.findIndex(d => d.score >= top - 5) : -1;
 
-  const today = days[t0], tomorrow = days[t0 + 1];
-  const why = wet(today) ? `${isSnow(today.code) || today.snow > 0 ? 'Snow' : 'Rain'} is likely today.`
-    : cold(today) ? 'It’s below freezing today, so water can freeze on the car.'
-    : wet(tomorrow) ? `${isSnow(tomorrow.code) || tomorrow.snow > 0 ? 'Snow' : 'Rain'} tomorrow would undo a wash today.` : '';
+  const today = week[0];
+  const why = today.why.slice(0, 2).map(w => w.text.toLowerCase()).join(', ');
   const due = dueNames.length ? ` ${dueNames.join(' and ')} ${dueNames.length > 1 ? 'are' : 'is'} due.` : '';
+  const dayName = d => parseDate(d.date).toLocaleDateString(undefined, { weekday: 'long' });
+  const time = best >= 0 ? bestHours(wx, week[best].date) : null;
 
   let verdict, sub;
-  if (best === 0) { verdict = 'Great day to wash today'; sub = 'Dry today and tomorrow.' + due; }
-  else if (best === 1) { verdict = 'Tomorrow looks better'; sub = why; }
-  else if (best > 1) { verdict = `Wait until ${parseDate(week[best].date).toLocaleDateString(undefined, { weekday: 'long' })}`; sub = why; }
-  else { verdict = 'Tough week for washing'; sub = 'Rain or freezing temps most days. A covered or touchless wash may be your best bet.'; }
+  if (best === 0) { verdict = `${scoreWord(today.score)} day to wash today`; sub = (time ? `Best time ${time}. ` : '') + (today.why[0] ? `Watch for: ${why}.` : 'Dry for the next few days.') + due; }
+  else if (best === 1) { verdict = 'Tomorrow looks better'; sub = `Today: ${why}.` + (time ? ` Tomorrow’s best time is ${time}.` : ''); }
+  else if (best > 1) { verdict = `Wait until ${dayName(week[best])}`; sub = `Today: ${why}.` + (time ? ` Best time ${dayName(week[best])} is ${time}.` : ''); }
+  else { verdict = 'Tough week for washing'; sub = 'No day this week scores well. A touchless or covered wash may be your best bet.'; }
 
   const recentSnow = days.slice(Math.max(0, t0 - 2), t0 + 1).some(d => d.snow > 0);
   const tip = recentSnow ? '🧂 Recent snow usually means salty roads. Get the underbody rinsed when you wash.' : '';
-  return { week, best, verdict, sub, tip, wet, cold };
+  return { week, best, verdict, sub, tip };
 }
 
 function weatherCardHTML(loc, wx, dueNames) {
@@ -532,15 +873,15 @@ function weatherCardHTML(loc, wx, dueNames) {
   if (!wx) return `${top}<div class="wx-sub" style="margin-top:8px">Checking the forecast…</div>`;
   const o = washOutlook(wx, dueNames);
   const days = o.week.map((d, i) => `
-    <div class="wx-day ${i === o.best ? 'best' : ''} ${o.wet(d) || o.cold(d) ? 'bad' : ''}">
+    <div class="wx-day ${i === o.best ? 'best' : ''} ${d.score < 40 ? 'bad' : ''}" title="${esc(d.why.map(w => w.text).join(', ') || 'Clear')}">
       ${i === 0 ? 'Today' : parseDate(d.date).toLocaleDateString(undefined, { weekday: 'short' })}
-      <span class="e">${wxEmoji(d.code)}</span><b>${Math.round(d.hi)}°</b>${Math.round(d.pop)}%
+      <span class="e">${wxEmoji(d.code)}</span><b>${d.score}</b>${Math.round(d.hi)}°
     </div>`).join('');
   return `${top}
     <div class="wx-verdict">${esc(o.verdict)}</div>
     ${o.sub ? `<div class="wx-sub">${esc(o.sub)}</div>` : ''}
     <div class="wx-days">${days}</div>
-    <div class="wx-key">High temp · chance of rain</div>
+    <div class="wx-key">Wash score out of 100 · high temp</div>
     ${o.tip ? `<div class="wx-tip">${esc(o.tip)}</div>` : ''}`;
 }
 
@@ -785,7 +1126,8 @@ function mergeSameDay(washes) {
   }
   return out;
 }
-const washNote = w => [w.place, w.pkg + (w.extras?.length ? ` + ${w.extras.join(' + ')}` : ''), w.price].filter(Boolean).join(' · ');
+const washNote = (w, withPrice = true) => [w.place, w.pkg + (w.extras?.length ? ` + ${w.extras.join(' + ')}` : ''), withPrice && w.price].filter(Boolean).join(' · ');
+const washPrice = w => w.price ? +w.price.replace('$', '') : null;
 
 // ---------- Bottom sheet (used for every form and menu) ----------
 function openSheet(html, onMount) {
@@ -856,7 +1198,7 @@ async function renderGarage() {
   vehicles.sort((a, b) => a.createdAt - b.createdAt);
 
   $('#header').innerHTML = `
-    <div class="nav"><span></span><button class="icon-btn" id="wx-settings" aria-label="Wash weather settings">${ICON.sun}</button></div>
+    <div class="nav"><span></span><div class="head-btns"><button class="icon-btn" id="ins-btn" aria-label="Insights">${ICON.chart}</button><button class="icon-btn" id="garage-menu" aria-label="Garage options">${ICON.more}</button></div></div>
     <h1>My Garage</h1>
     <div class="subtitle">${vehicles.length ? `${vehicles.length} vehicle${vehicles.length > 1 ? 's' : ''} · ${entries.length} wash${entries.length === 1 ? '' : 'es'} logged` : 'Keep every car sparkling'}</div>`;
 
@@ -870,7 +1212,8 @@ async function renderGarage() {
       </div>
       ${installTip()}`;
     $('#add-first').onclick = () => vehicleForm();
-    $('#wx-settings').onclick = locationSheet;
+    $('#garage-menu').onclick = garageMenu;
+    $('#ins-btn').onclick = () => location.hash = '#/insights';
     return;
   }
 
@@ -913,12 +1256,13 @@ async function renderGarage() {
 
   $('#view').innerHTML = `${wxCard}<div class="list">${cards}</div>${installTip()}
     <button class="btn fab" id="add-car">${ICON.plus} Vehicle</button>`;
-  $('#wx-settings').onclick = locationSheet;
+  $('#garage-menu').onclick = garageMenu;
+  $('#ins-btn').onclick = () => location.hash = '#/insights';
   if (loc) { $('#wx').onclick = locationSheet; fillWeather(loc, dueNames); }
   const setup = $('#wx-setup');
   if (setup) {
     setup.querySelector('[data-setup]').onclick = locationSheet;
-    setup.querySelector('[data-hide]').onclick = () => { localStorage.setItem(WX_HIDE, '1'); route(); toast('You can turn it on later with the ☀️ button'); };
+    setup.querySelector('[data-hide]').onclick = () => { localStorage.setItem(WX_HIDE, '1'); route(); toast('Turn it on later from the ••• menu'); };
   }
   document.querySelectorAll('[data-car]').forEach(el => el.onclick = () => location.hash = `#/car/${el.dataset.car}`);
   $('#add-car').onclick = () => vehicleForm();
@@ -966,7 +1310,7 @@ async function renderVehicle(id) {
       <button class="card entry" data-entry="${e.id}">
         <div class="date-chip"><div class="m">${d.toLocaleDateString(undefined, { month: 'short' })}</div><div class="d">${d.getDate()}</div></div>
         <div class="card-body">
-          <div class="card-sub" style="margin:0 0 3px">${daysAgo(e.date)} · ${d.getFullYear()}${e.type ? ` · ${typeLabel(e.type)}` : ''}</div>
+          <div class="card-sub" style="margin:0 0 3px">${daysAgo(e.date)} · ${d.getFullYear()}${e.type ? ` · ${typeLabel(e.type)}` : ''}${typeof e.price === 'number' ? ` · ${money(e.price)}` : ''}</div>
           <div class="entry-note ${e.note ? '' : 'empty'}">${e.note ? esc(e.note) : 'No note'}</div>
         </div>
         ${e.photo ? `<img class="entry-thumb" src="${photoURL(e.photo)}" alt="">` : ''}
@@ -982,7 +1326,8 @@ async function renderVehicle(id) {
     </div>
     ${mixLine}
     ${insight}
-    ${entries.length ? `<div class="section-label">Wash history</div><div class="list">${list}</div>`
+    ${careCardHTML(v, entries)}
+    ${entries.length ? `<div class="section-label" style="display:flex;justify-content:space-between;align-items:center">Wash history<button class="text-btn" id="car-ins" style="text-transform:none;letter-spacing:0">${ICON.chart.replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} Insights</button></div><div class="list">${list}</div>`
       : `<div class="empty-state" style="padding-top:30px">
            <div class="art" style="background:${v.color}">${ICON.drop}</div>
            <h2>No washes yet</h2><p>Tap <b>Log Wash</b> after your next car wash.</p>
@@ -992,6 +1337,8 @@ async function renderVehicle(id) {
   $('#back').onclick = () => location.hash = '#/';
   $('#car-menu').onclick = () => vehicleMenu(v);
   $('#add-entry').onclick = () => entryForm(v, null, entries[0]?.type);
+  $('#car-ins')?.addEventListener('click', () => location.hash = `#/insights/${v.id}`);
+  document.querySelectorAll('[data-care]').forEach(el => el.onclick = () => careSheet(v, el.dataset.care));
   document.querySelectorAll('[data-entry]').forEach(el =>
     el.onclick = () => entryDetail(v, entries.find(e => e.id === el.dataset.entry)));
 }
@@ -1078,6 +1425,9 @@ function entryForm(v, existing, lastType) {
       <label class="field"><span>Date</span>
         <input type="date" name="date" value="${existing?.date || todayISO()}" required>
       </label>
+      <label class="field"><span>Price (optional)</span>
+        <div class="money" style="background:var(--card)">$<input type="text" inputmode="decimal" name="price" placeholder="0.00" value="${typeof existing?.price === 'number' ? existing.price : ''}" autocomplete="off"></div>
+      </label>
       <div class="field" style="margin-bottom:14px"><span class="field-label">Type</span>
         <div class="seg" id="type-seg">${WASH_TYPES.map(t => `<button type="button" data-type="${t.id}">${t.label}</button>`).join('')}</div>
       </div>
@@ -1125,7 +1475,8 @@ function entryForm(v, existing, lastType) {
     const applyWash = w => {
       if (w.date) form.date.value = w.date;
       if (w.type) { type = w.type; paintType(); }
-      const n = washNote(w);
+      const n = washNote(w, false);
+      if (w.price) form.price.value = washPrice(w);
       ta.value = n ? (noteBefore ? `${noteBefore}\n${n}` : n) : noteBefore;
       paint();
     };
@@ -1172,7 +1523,7 @@ function entryForm(v, existing, lastType) {
         out.querySelector('#log-many').onclick = async () => {
           const chosen = rows.filter(r => r.on && r.w.date);
           for (const [i, r] of chosen.entries())
-            await DB.saveEntry({ id: uid(), vehicleId: (r.car || v).id, createdAt: Date.now() + i, date: r.w.date, note: washNote(r.w), type: r.w.type, photo: null });
+            await DB.saveEntry({ id: uid(), vehicleId: (r.car || v).id, createdAt: Date.now() + i, date: r.w.date, note: washNote(r.w, false), price: washPrice(r.w), type: r.w.type, photo: null });
           closeSheet();
           toast(`Logged ${plural(chosen.length, 'wash').replace('washs', 'washes')} ✨`);
           route();
@@ -1211,6 +1562,7 @@ function entryForm(v, existing, lastType) {
         ...(existing || { id: uid(), vehicleId: v.id, createdAt: Date.now() }),
         date: form.date.value || todayISO(),
         note: form.note.value.trim(),
+        price: form.price.value.trim() && !isNaN(parseFloat(form.price.value.replace(/[$,]/g, ''))) ? Math.round(parseFloat(form.price.value.replace(/[$,]/g, '')) * 100) / 100 : null,
         type,
         photo: getPhoto(),
       };
@@ -1225,7 +1577,7 @@ function entryForm(v, existing, lastType) {
 function entryDetail(v, e) {
   openSheet(`
     <div class="sheet-head"><h3>${fmtLong(e.date)}</h3></div>
-    ${e.type ? `<div class="card-sub" style="margin:-8px 0 12px">${typeLabel(e.type)}</div>` : ''}
+    ${e.type || typeof e.price === 'number' ? `<div class="card-sub" style="margin:-8px 0 12px">${[typeLabel(e.type), typeof e.price === 'number' ? money(e.price) : ''].filter(Boolean).join(' · ')}</div>` : ''}
     ${e.photo ? `<img class="detail-photo" src="${photoURL(e.photo)}" alt="Wash photo">` : ''}
     <div class="entry-note ${e.note ? '' : 'empty'}" style="font-size:17px">${e.note ? esc(e.note) : 'No note'}</div>
     <div class="sheet-actions">
@@ -1246,9 +1598,10 @@ function entryDetail(v, e) {
 // ---------- Router ----------
 async function route() {
   freeURLs();
-  const m = location.hash.match(/^#\/car\/(.+)$/);
+  const m = location.hash.match(/^#\/car\/(.+)$/), ins = location.hash.match(/^#\/insights(?:\/(.+))?$/);
   try {
     if (m) await renderVehicle(m[1]);
+    else if (ins) await renderInsights(ins[1]);
     else await renderGarage();
   } catch (err) {
     console.error(err);
